@@ -1078,8 +1078,55 @@ class InvestorPaymentDistributionService
             ]);
         }
 
+        if ($payout->bifurcation_id) {
+            $bifurcation = PartialWithdrawalBifurcation::query()
+                ->lockForUpdate()
+                ->find($payout->bifurcation_id);
 
-        if ($payout->investment_profit_record_id) {
+            if (!$bifurcation) {
+                throw new \RuntimeException(
+                    "Bifurcation not found for payout {$payout->id}."
+                );
+            }
+
+            $profitAmount = round(
+                (float) $bifurcation->withdrawal_month_profit,
+                2
+            );
+
+            // Calculate previously released profit
+            $previouslyReleased = InvestorPayout::query()
+                ->where('bifurcation_id', $bifurcation->id)
+                ->where('payout_type', 1)
+                ->where('id', '!=', $payout->id)
+                ->sum('amount_paid');
+
+            $previouslyReleased = round((float) $previouslyReleased, 2);
+
+            $newReleasedTotal = round(
+                $previouslyReleased + $distributionAmount,
+                2
+            );
+
+            if ($newReleasedTotal > $profitAmount) {
+                throw ValidationException::withMessages([
+                    'paid_amount' => sprintf(
+                        'Payment exceeds bifurcation profit. Profit: %.2f, already released: %.2f, attempted: %.2f.',
+                        $profitAmount,
+                        $previouslyReleased,
+                        $distributionAmount
+                    ),
+                ]);
+            }
+
+            // Update profit payment status
+            $bifurcation->update([
+                'profit_payout_status' =>
+                $newReleasedTotal >= $profitAmount ? 2 : 1,
+            ]);
+
+            return;
+        } elseif ($payout->investment_profit_record_id) {
             $profitRecord = InvestmentProfitRecord::query()
                 ->where('investment_id', $payout->investment_id)
                 ->lockForUpdate()
@@ -1124,6 +1171,7 @@ class InvestorPaymentDistributionService
                 ->where('investor_id', $payout->investor_id)
                 ->whereYear('profit_release_month', $profitDate->year)
                 ->whereMonth('profit_release_month', $profitDate->month)
+                ->where('profit_amount', '>', 0)
                 ->orderByDesc('has_profit_amount')
                 ->orderByDesc('id')
                 ->lockForUpdate()
