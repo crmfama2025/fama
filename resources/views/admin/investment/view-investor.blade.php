@@ -131,7 +131,7 @@
                                         </p>
                                         <p class="text-muted m-0">
                                             <i class="fas fa-flag text-grey mr-1"></i>
-                                            {{ $investor->nationality->nationality_name }}
+                                            {{ $investor->nationality?->nationality_name }}
                                         </p>
 
                                         <hr>
