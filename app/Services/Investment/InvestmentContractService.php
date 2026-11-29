@@ -1409,8 +1409,8 @@ class InvestmentContractService
             '{investor_name_ar}'  => $investor->investor_name_arabic,
             '{resident_state_eng}'       => $investor->state,
             '{resident_state_ar}'        => $investor->state_arabic,
-            '{resident_country_eng}'     => $investor->countryOfResidence->nationality_name,
-            '{resident_country_ar}'      => $investor->countryOfResidence->nationality_arabic_name,
+            '{resident_country_eng}'     => $investor->countryOfResidence?->nationality_name,
+            '{resident_country_ar}'      => $investor->countryOfResidence?->nationality_arabic_name,
             '{id_number}'         => $investor->id_number,
 
 
@@ -2739,9 +2739,9 @@ class InvestmentContractService
             $guardian_ar = " والوصي القانوني على المالك المستفيد القاصر هي {$guardian_name_arabic} المقيمة في {$guardian_address_ar}
                 والذي نحمل بطاقة الهوية الإماراتية رقم <span class=\"ltr-number\">{$eid_number}</span>";
         }
-        $investorParagraph = "{$investor->investor_prefix}. {$investor->investor_name} resident of {$investor->state}, {$investor->countryOfResidence->nationality_name},
+        $investorParagraph = "{$investor->investor_prefix}. {$investor->investor_name} resident of {$investor->state}, {$investor->countryOfResidence?->nationality_name},
         having Emirates ID no. {$investor->id_number} {$guardian}";
-        $investorParagraph_ar = "{$investor->investor_prefix_arabic}. {$investor->investor_name_arabic} المقيم في {$investor->state_arabic}, {$investor->countryOfResidence->nationality_arabic_name} ،
+        $investorParagraph_ar = "{$investor->investor_prefix_arabic}. {$investor->investor_name_arabic} المقيم في {$investor->state_arabic}, {$investor->countryOfResidence?->nationality_arabic_name} ،
          ويحمل هوية المستثمر رقم. <span class=\"ltr-number\">{$investor->id_number}</span>{$guardian_ar}";
 
         $investorSignText = '';
