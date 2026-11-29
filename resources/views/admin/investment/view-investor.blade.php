@@ -138,7 +138,8 @@
 
                                         <strong><i class="fas fa-map-marker-alt mr-1"></i> Address</strong>
 
-                                        <p class="text-muted m-0">{{ $investor->countryOfResidence->nationality_name }}</p>
+                                        <p class="text-muted m-0">{{ $investor->countryOfResidence?->nationality_name }}
+                                        </p>
                                         <p class="text-muted m-0">{{ $investor->investor_address }}</p>
                                         <p class="text-muted m-0">{{ $investor->adressline2 ?? ' - ' }}</p>
                                         <p class="text-muted m-0">{{ $investor->state }}</p>
