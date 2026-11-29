@@ -1173,46 +1173,112 @@ function  next_referralcomm_date($referral, $last_released_date, $payment_terms_
 
 
 // payout distribution updates
-function  updateInvestmentOnDistribution($payoutData, $distributedData)
+//investor issue fix
+// function  updateInvestmentOnDistribution($payoutData, $distributedData)
+// {
+//     // dd("test");
+//     $repository = app(InvestmentRepository::class);
+//     $investmentId = $payoutData->investment_id;
+
+
+//     $investment = $repository->find($investmentId);
+
+//     $nextCommDate = Carbon::parse($investment->next_referral_commission_release_date)->format('Y-m-d');
+//     $nextProfitRelDate = Carbon::parse($investment->next_profit_release_date)->format('Y-m-d');
+//     $lastProfitReleased = Carbon::parse($investment->last_profit_released_date)->format('Y-m-d');
+
+//     $profitReleased = $principalReleased = 0;
+
+//     if ($payoutData->payout_type == 2) {
+//         // dd("test2");
+
+//         // $nextCommDate = calculateNextReferralReleaseDate($investment->investmentReferral->referral_commission_frequency_id, $distributedData->paid_date);
+//         $nextCommDate = next_referralcomm_date($investment->investmentReferral, $distributedData->paid_date, $investment->investmentReferral->payment_terms_id, $payoutData);
+//     } elseif ($payoutData->payout_type == 3) {
+//         // dd("test3");
+//         $principalReleased = toNumeric($distributedData->amount_paid);
+//     } else {
+//         // dd("test4");
+
+//         $lastProfitReleased = Carbon::parse($distributedData->paid_date)->format('Y-m-d');
+//         $profitReleased = toNumeric($distributedData->amount_paid);
+//         $nextProfitRelDate = null;
+//         $nextCommDate = null;
+
+//         if ($payoutData->amount_pending != 0) {
+//             // dd("test5");
+//             $nextProfitRelDate = calculateNextProfitDateFromRecord($investment->id, $payoutData->investment_profit_record_id);
+//             // $nextProfitRelDate = calculateNextProfitReleaseDate(0, $investment->profit_interval_id, $distributedData->paid_date, $investment->payoutBatch->batch_name);
+//             $nextProfitRelDate = $nextProfitRelDate ? $nextProfitRelDate->format('Y-m-d') : null;
+//         }
+//     }
+
+//     $investmentArr = array(
+//         'total_profit_released' => toNumeric($investment->total_profit_released) + $profitReleased,
+//         'current_month_released' => getcurrMonthRelease(date('Y-m'), $investmentId, 1),
+//         'outstanding_profit' => getOutstangingInvestmentProfit($investmentId, $payoutData->payout_type),
+//         'last_profit_released_date' => $lastProfitReleased,
+//         'next_profit_release_date' => $nextProfitRelDate,
+//         'next_referral_commission_release_date' => $nextCommDate,
+//         'updated_by' => auth()->user()->id,
+//     );
+//     // dd($investmentArr);
+//     // if ($payoutData->amount_pending == 0) {
+//     //     terminateStatusChange($investmentId);
+//     // }
+
+//     return $repository->update($investmentId, $investmentArr);
+// }
+function updateInvestmentOnDistribution($payoutData, $distributedData)
 {
-    // dd("test");
     $repository = app(InvestmentRepository::class);
     $investmentId = $payoutData->investment_id;
 
-
     $investment = $repository->find($investmentId);
 
-    $nextCommDate = Carbon::parse($investment->next_referral_commission_release_date)->format('Y-m-d');
-    $nextProfitRelDate = Carbon::parse($investment->next_profit_release_date)->format('Y-m-d');
-    $lastProfitReleased = Carbon::parse($investment->last_profit_released_date)->format('Y-m-d');
+    // Null-safe: Carbon::parse(null) returns "now", which would overwrite empty dates with today
+    $nextCommDate = $investment->next_referral_commission_release_date
+        ? Carbon::parse($investment->next_referral_commission_release_date)->format('Y-m-d')
+        : null;
+    $nextProfitRelDate = $investment->next_profit_release_date
+        ? Carbon::parse($investment->next_profit_release_date)->format('Y-m-d')
+        : null;
+    $lastProfitReleased = $investment->last_profit_released_date
+        ? Carbon::parse($investment->last_profit_released_date)->format('Y-m-d')
+        : null;
 
     $profitReleased = $principalReleased = 0;
 
     if ($payoutData->payout_type == 2) {
-        // dd("test2");
 
-        // $nextCommDate = calculateNextReferralReleaseDate($investment->investmentReferral->referral_commission_frequency_id, $distributedData->paid_date);
-        $nextCommDate = next_referralcomm_date($investment->investmentReferral, $distributedData->paid_date, $investment->investmentReferral->payment_terms_id, $payoutData);
+        $nextCommDate = next_referralcomm_date(
+            $investment->investmentReferral,
+            $distributedData->paid_date,
+            $investment->investmentReferral->payment_terms_id,
+            $payoutData
+        );
     } elseif ($payoutData->payout_type == 3) {
-        // dd("test3");
+
         $principalReleased = toNumeric($distributedData->amount_paid);
     } else {
-        // dd("test4");
 
         $lastProfitReleased = Carbon::parse($distributedData->paid_date)->format('Y-m-d');
         $profitReleased = toNumeric($distributedData->amount_paid);
-        $nextProfitRelDate = null;
-        $nextCommDate = null;
 
-        if ($payoutData->amount_pending != 0) {
-            // dd("test5");
-            $nextProfitRelDate = calculateNextProfitDateFromRecord($investment->id, $payoutData->investment_profit_record_id);
-            // $nextProfitRelDate = calculateNextProfitReleaseDate(0, $investment->profit_interval_id, $distributedData->paid_date, $investment->payoutBatch->batch_name);
-            $nextProfitRelDate = $nextProfitRelDate ? $nextProfitRelDate->format('Y-m-d') : null;
+        // Next profit date = earliest profit record that is not fully released yet.
+        // savePayout() has already updated released_total_amount before this runs.
+        if ((int) $payoutData->payout_type === 1) {
+            $next = InvestmentProfitRecord::where('investment_id', $investment->id)
+                ->where('has_profit_amount', 1)
+                ->where('profit_amount', '>', 0)
+                ->whereRaw('COALESCE(released_total_amount, 0) < profit_amount')
+                ->min('profit_release_month');
+
+            $nextProfitRelDate = $next ? Carbon::parse($next)->format('Y-m-d') : null;
         }
     }
 
-    $investmentArr = array(
+    $investmentArr = [
         'total_profit_released' => toNumeric($investment->total_profit_released) + $profitReleased,
         'current_month_released' => getcurrMonthRelease(date('Y-m'), $investmentId, 1),
         'outstanding_profit' => getOutstangingInvestmentProfit($investmentId, $payoutData->payout_type),
@@ -1220,11 +1286,7 @@ function  updateInvestmentOnDistribution($payoutData, $distributedData)
         'next_profit_release_date' => $nextProfitRelDate,
         'next_referral_commission_release_date' => $nextCommDate,
         'updated_by' => auth()->user()->id,
-    );
-    // dd($investmentArr);
-    // if ($payoutData->amount_pending == 0) {
-    //     terminateStatusChange($investmentId);
-    // }
+    ];
 
     return $repository->update($investmentId, $investmentArr);
 }
