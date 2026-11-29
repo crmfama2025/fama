@@ -144,8 +144,11 @@ class UpdateMonthlyPendingProfit extends Command
                         ->where('withdrawal_month_profit', '>', 0)
                         ->exists();
 
-                    if ($investment->profitInterval && !$bifurcationHandlesProfit) {
+                    // if ($investment->profitInterval && !$bifurcationHandlesProfit) {
 
+                    $runCatchUp = (int) $investment->investment_term_type === 2;
+
+                    if ($investment->profitInterval && $runCatchUp && !$bifurcationHandlesProfit) {
                         // Never pay profit dated after today, or after the termination date
                         $cutoff = Carbon::today();
                         if ($termDate && $termDate->lt($cutoff)) {
