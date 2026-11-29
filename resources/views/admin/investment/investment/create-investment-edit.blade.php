@@ -869,7 +869,7 @@
                                             </div>
                                             <div class="row">
                                                 <div class="col-md-12">
-                                                    @php
+                                                    {{-- @php
                                                         $allocationRows = old('company_allocations');
 
                                                         if ($allocationRows === null) {
@@ -910,6 +910,43 @@
                                                                     'allocated_amount' => '',
                                                                 ],
                                                             ],
+                                                        );
+                                                    @endphp --}}
+                                                    @php
+                                                        $allocationRows = old('company_allocations');
+
+                                                        if ($allocationRows === null) {
+                                                            $allocationRows = isset($investment)
+                                                                ? $investment->companyAllocations
+                                                                    ->map(function ($allocation) use ($investment, $isRenewal) {
+                                                                        return [
+                                                                            'company_id' => $allocation->company_id,
+                                                                            'allocated_amount' => $isRenewal
+                                                                                ? $investment->investment_amount
+                                                                                : $allocation->allocated_amount,
+                                                                        ];
+                                                                    })
+                                                                    ->values()
+                                                                    ->all()
+                                                                : [];
+
+                                                            if (
+                                                                empty($allocationRows) &&
+                                                                isset($investment) &&
+                                                                $investment->invested_company_id
+                                                            ) {
+                                                                $allocationRows = [[
+                                                                    'company_id' => $investment->invested_company_id,
+                                                                    'allocated_amount' => $investment->investment_amount,
+                                                                ]];
+                                                            }
+                                                        }
+
+                                                        $allocationRows = array_values(
+                                                            $allocationRows ?: [[
+                                                                'company_id' => '',
+                                                                'allocated_amount' => '',
+                                                            ]]
                                                         );
                                                     @endphp
 
