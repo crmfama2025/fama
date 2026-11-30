@@ -36,7 +36,7 @@ class UpdateMonthlyPendingProfit extends Command
             ->where('investment_status', 1)
             ->where('terminate_status', '!=', 2)
             ->chunkById(100, function ($investments) use ($currentMonthStart, $currentMonthEnd, $currentMonth) {
-                // dd($investments);
+                dd($investments);
 
                 foreach ($investments as $investment) {
                     //investor issue fix
