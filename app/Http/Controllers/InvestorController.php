@@ -126,7 +126,7 @@ class InvestorController extends Controller
         }
     }
 
- 
+
     public function getInvestors(\Illuminate\Http\Request $request)
     {
         if ($request->ajax()) {
@@ -203,9 +203,9 @@ class InvestorController extends Controller
     //         'investors.xlsx'
     //     );
     // }
-    
-    
-    
+
+
+
     // public function exportInvestors()
     // {
     //     $search = request('search.value') ?? request('search');
@@ -226,7 +226,7 @@ class InvestorController extends Controller
     //         'investors.xlsx'
     //     );
     // }
-    
+
     // public function exportInvestors()
     // {
     //     $search = request('search');
@@ -310,6 +310,9 @@ class InvestorController extends Controller
             $withdrawal = $this->investorService->partialWithdrawal($id, $request->all());
 
             return response()->json(['success' => true, 'data' => $withdrawal, 'message' => 'Partial Withdrawal submitted successfully'], 200);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+
+            return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors(),], 422);
         } catch (\Exception $e) {
 
             return response()->json(['success' => false, 'message' => $e->getMessage(), 'error'   => $e], 500);
