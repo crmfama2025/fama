@@ -572,7 +572,12 @@ class InvestorService
         $query = Investment::where('investor_id', $investorId)
             ->where('company_id', $companyId)
             ->where('investment_term_type', 1)
-            ->with('latestBifurcation');
+            // ->with('latestBifurcation');
+            ->with([
+                'latestBifurcation',
+                'profitRecords' => fn($query) => $query->editable()
+                    ->orderBy('profit_release_month'),
+            ]);
 
         if ($editLedgerId) {
             $bifurcatedIds = PartialWithdrawalBifurcation::where('ledger_id', $editLedgerId)
@@ -596,6 +601,12 @@ class InvestorService
                 'reference' => $inv->investment_code ?? ('INV-' . $inv->id),
                 'invested_date' => optional($inv->investment_date)->format('Y-m-d'),
                 'available_balance' => $availableBalance,
+                'profit_records' => $inv->profitRecords->map(fn($record) => [
+                    'id' => $record->id,
+                    'release_date' => \Carbon\Carbon::parse($record->profit_release_month)
+                        ->toDateString(),
+                    'amount' => $record->profit_amount,
+                ])->values()->all(),
             ];
         });
     }
@@ -772,6 +783,13 @@ class InvestorService
                 })
                 ->toArray();
 
+            $this->updateWithdrawalProfitSchedules(
+                $investorId,
+                $data['company_id'],
+                $data['withdrawal_date'] ?? null,
+                $investments
+            );
+
             // Rasmiya changed this on 26/11/2026 bcz all investment id is coming in this section other than the selected
             $appliedInvestments = json_encode(array_keys($investments ?? []));
 
@@ -910,6 +928,71 @@ class InvestorService
                 $this->investorLedgerRepo->createPartialWithdrawal($partialWithdrawalData);
             }
         });
+    }
+
+    private function updateWithdrawalProfitSchedules($investorId, $companyId, $withdrawalDate, array $investments): void
+    {
+        $validated = \Illuminate\Support\Facades\Validator::make([
+            'withdrawal_date' => $withdrawalDate,
+            'investments' => $investments,
+        ], [
+            'withdrawal_date' => ['required', 'date_format:d-m-Y'],
+            'investments' => ['required', 'array', 'min:1'],
+            'investments.*.profit_records' => ['sometimes', 'array'],
+            'investments.*.profit_records.*' => ['required', 'numeric', 'min:0'],
+        ])->validate();
+
+        $monthStart = \Carbon\Carbon::createFromFormat('d-m-Y', $validated['withdrawal_date'])->startOfMonth()->toDateString();
+
+        // Acquire investment locks in a consistent order.
+        ksort($investments, SORT_NUMERIC);
+
+        foreach ($investments as $investmentId => $row) {
+            $investment = Investment::query()
+                ->where('investor_id', $investorId)
+                ->where('company_id', $companyId)
+                ->where('investment_term_type', 1)
+                ->where('terminate_status', 0)
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->find($investmentId);
+
+            if (!$investment) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'investments' => 'A selected investment is no longer available.',
+                ]);
+            }
+
+            $amounts = $row['profit_records'] ?? [];
+
+            if ($amounts === []) {
+                continue;
+            }
+
+            $records = $investment->profitRecords()
+                ->editable()
+                ->whereDate('profit_release_month', '>=', $monthStart)
+                ->whereIn('id', array_keys($amounts))
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($records->count() !== count($amounts)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "investments.{$investmentId}.profit_records" =>
+                    'The profit schedule has changed. Reload the form and try again.',
+                ]);
+            }
+
+            foreach ($records as $recordId => $record) {
+                $amount = $amounts[$recordId];
+
+                $record->update([
+                    'profit_amount' => $amount,
+                    'has_profit_amount' => $amount > 0 ? 1 : 0,
+                ]);
+            }
+        }
     }
 
     public function getPartialWithdrawals(array $filters = [])
