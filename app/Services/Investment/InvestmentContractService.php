@@ -2222,9 +2222,9 @@ class InvestmentContractService
         }
         $vars = [
 
-            '{settlement_day}'   => $day->format('d'),      // e.g. 15
-            '{settlement_month}' => $day->format('F'),      // e.g. July
-            '{settlement_year}'  => $day->format('Y'),       // e.g. 2026
+            '{settlement_day}'   => $withdrwalCreated->format('d'),      // e.g. 15
+            '{settlement_month}' => $withdrwalCreated->format('F'),      // e.g. July
+            '{settlement_year}'  => $withdrwalCreated->format('Y'),       // e.g. 2026
 
 
             '{doc_created_date}' => $withdrwalCreated->format('d/m/Y'),
