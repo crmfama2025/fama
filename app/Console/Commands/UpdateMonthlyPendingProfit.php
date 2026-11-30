@@ -150,7 +150,7 @@ class UpdateMonthlyPendingProfit extends Command
 
                     $runCatchUp = (int) $investment->investment_term_type === 2;
 
-                    if ($investment->profitInterval && $runCatchUp && !$bifurcationHandlesProfit) {
+                    if ($investment->profitInterval  && !$bifurcationHandlesProfit) {
                         // Never pay profit dated after today, or after the termination date
                         $cutoff = Carbon::today();
                         if ($termDate && $termDate->lt($cutoff)) {
@@ -264,20 +264,15 @@ class UpdateMonthlyPendingProfit extends Command
                                 }
                             } else {
                                 if ($nextProfitRelease->lt($currentMonthStart)) {
-                                    // $profitRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
-                                    //     ->whereRaw(
-                                    //         "DATE_FORMAT(profit_release_month, '%Y-%m') <= ?",
-                                    //         [$currentMonth->format('Y-m')]
-                                    //     )
-                                    //     ->where('has_profit_amount', 1)
-                                    //     ->where('profit_amount', '>', 0)
-                                    //     ->get();
                                     $profitRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
-                                        ->whereRaw("DATE_FORMAT(profit_release_month, '%Y-%m') <= ?", [$currentMonth->format('Y-m')])
-                                        ->whereDate('profit_release_month', '>', Carbon::parse($investment->getRawOriginal('investment_date'))->toDateString())
+                                        ->whereRaw(
+                                            "DATE_FORMAT(profit_release_month, '%Y-%m') <= ?",
+                                            [$currentMonth->format('Y-m')]
+                                        )
                                         ->where('has_profit_amount', 1)
                                         ->where('profit_amount', '>', 0)
                                         ->get();
+
                                     // ->toRawSql();
 
                                     if ($profitRecords->isNotEmpty()) {
