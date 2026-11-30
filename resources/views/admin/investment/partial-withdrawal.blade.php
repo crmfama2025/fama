@@ -690,6 +690,8 @@
             });
             /* ---------- Validate amount against available balance ---------- */
             $(document).on('input', '.withdrawal-amount-input', function() {
+                refreshWithdrawalProfitSchedules();
+
                 const $row = $(this).closest('.investment-row');
                 const available = parseFloat($row.data('available'));
                 const entered = parseFloat($(this).val());
@@ -815,11 +817,20 @@
                     const $investment = $(this);
                     const $schedule = $investment.find('.withdrawal-profit-schedule');
                     const selected = $investment.find('.investment-checkbox').is(':checked');
+
+                    const available = Number($investment.attr('data-available'));
+                    const withdrawal = Number($investment.find('.withdrawal-amount-input').val());
+
+                    const isPartial = Number.isFinite(available) &&
+                        Number.isFinite(withdrawal) &&
+                        Math.round(withdrawal * 100) > 0 &&
+                        Math.round(withdrawal * 100) < Math.round(available * 100);
+
                     let visibleCount = 0;
 
                     $schedule.find('.withdrawal-profit-record').each(function() {
                         const $profitRow = $(this);
-                        const visible = selected && monthStart !== null &&
+                        const visible = selected && isPartial && monthStart !== null &&
                             $profitRow.attr('data-release-date') >= monthStart;
 
                         $profitRow.prop('hidden', !visible);

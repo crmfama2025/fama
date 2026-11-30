@@ -963,6 +963,23 @@ class InvestorService
                 ]);
             }
 
+            $latestBifurcation = $investment->has_partial_withdrawal ? $investment->latestBifurcation : null;
+
+            $availableBalance = $latestBifurcation ? $latestBifurcation->balance_amount : $investment->investment_amount;
+
+            $comparison = bccomp((string) $row['amount'], (string) $availableBalance, 2);
+
+            if ($comparison > 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "investments.{$investmentId}.amount" =>
+                    'The withdrawal amount exceeds the available balance.',
+                ]);
+            }
+
+            if ($comparison === 0) {
+                continue;
+            }
+
             $amounts = $row['profit_records'] ?? [];
 
             if ($amounts === []) {
