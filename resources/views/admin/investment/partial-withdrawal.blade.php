@@ -414,6 +414,10 @@
                 format: 'DD-MM-YYYY'
             });
 
+            $('#withdrawalDatePicker').on('change.datetimepicker', function() {
+                refreshWithdrawalProfitSchedules();
+            });
+
 
             // $('.ledger-table').DataTable({
             //     order: [
@@ -509,10 +513,77 @@
                                         </div>
 
                                     </div>
+
+                                    <div class="withdrawal-profit-schedule mt-3" hidden>
+                                        <strong>Profit schedule from the withdrawal month</strong>
+
+                                        <div class="table-responsive mt-2">
+                                            <table class="table table-sm table-bordered mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col" style="width: 50px;">#</th>
+                                                        <th scope="col">Date</th>
+                                                        <th scope="col">Amount</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="withdrawal-profit-records"></tbody>
+                                                <tfoot>
+                                                    <tr>
+                                                        <th scope="row" colspan="2" class="text-right">Total</th>
+                                                        <td class="withdrawal-profit-total font-weight-bold">0.00</td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>`;
 
-                        $('#investmentsTableBody').append(row);
+                        //    $('#investmentsTableBody').append(row);
+                        const $investmentRow = $(row);
+                        const $records = $investmentRow.find('.withdrawal-profit-records');
+
+                        (inv.profit_records || []).forEach(function(record) {
+                            const [year, month, day] = record.release_date.split(
+                                '-');
+                            const dateLabel = `${day}-${month}-${year}`;
+
+                            const $profitRow = $('<tr>', {
+                                class: 'withdrawal-profit-record'
+                            }).attr('data-release-date', record.release_date);
+
+                            $('<td>', {
+                                class: 'withdrawal-profit-row-number align-middle'
+                            }).appendTo($profitRow);
+
+                            const $dateCell = $('<td>').appendTo($profitRow);
+
+                            $('<input>', {
+                                type: 'text',
+                                class: 'form-control form-control-sm',
+                                'aria-label': 'Scheduled profit date',
+                                readonly: true
+                            }).val(dateLabel).appendTo($dateCell);
+
+                            const $amountCell = $('<td>').appendTo($profitRow);
+
+                            $('<input>', {
+                                    type: 'number',
+                                    min: '0',
+                                    step: '0.01',
+                                    class: 'form-control form-control-sm withdrawal-profit-amount',
+                                    'aria-label': `Profit amount for ${dateLabel}`,
+                                    name: `investments[${inv.id}][profit_records][${record.id}]`,
+                                    required: true,
+                                    disabled: true
+                                }).val(Number(record.amount ?? 0).toFixed(2))
+                                .appendTo($amountCell);
+
+                            $profitRow.appendTo($records);
+                        });
+
+                        $('#investmentsTableBody').append($investmentRow);
+                        refreshWithdrawalProfitSchedules();
 
                         // $(`#terminationRequestedDate_${inv.id}`).datetimepicker({
                         //     format: 'DD-MM-YYYY',
@@ -591,6 +662,7 @@
 
             /* ---------- Enable/disable amount input per row ---------- */
             $(document).on('change', '.investment-checkbox', function() {
+                console.log('check box checked');
                 const $row = $(this).closest('.investment-row');
                 const $amountInput = $row.find('.withdrawal-amount-input');
                 const $profittInput = $row.find('.profit-input');
@@ -613,10 +685,13 @@
                     // $termDateInput.prop('disabled', true).val('');
                     $row.addClass('disabled-row');
                 }
+                refreshWithdrawalProfitSchedules();
                 updateSummary();
             });
             /* ---------- Validate amount against available balance ---------- */
             $(document).on('input', '.withdrawal-amount-input', function() {
+                refreshWithdrawalProfitSchedules();
+
                 const $row = $(this).closest('.investment-row');
                 const available = parseFloat($row.data('available'));
                 const entered = parseFloat($(this).val());
@@ -708,7 +783,9 @@
                 let duration = parseInt($('#durationDays').val(), 10);
 
                 if (!requestedDate || isNaN(duration) || duration <= 0) {
+                    // $('#withdrawal_date').val('');
                     $('#withdrawal_date').val('');
+                    refreshWithdrawalProfitSchedules();
                     return;
                 }
 
@@ -725,8 +802,64 @@
                 let month = String(date.getMonth() + 1).padStart(2, '0');
                 let year = date.getFullYear();
 
+                // $('#withdrawal_date').val(`${day}-${month}-${year}`);
                 $('#withdrawal_date').val(`${day}-${month}-${year}`);
+                refreshWithdrawalProfitSchedules();
             }
+
+            function refreshWithdrawalProfitSchedules() {
+                const date = /^(\d{2})-(\d{2})-(\d{4})$/
+                    .exec($('#withdrawal_date').val());
+
+                const monthStart = date ? `${date[3]}-${date[2]}-01` : null;
+
+                $('#investmentsTableBody .investment-row').each(function() {
+                    const $investment = $(this);
+                    const $schedule = $investment.find('.withdrawal-profit-schedule');
+                    const selected = $investment.find('.investment-checkbox').is(':checked');
+
+                    const available = Number($investment.attr('data-available'));
+                    const withdrawal = Number($investment.find('.withdrawal-amount-input').val());
+
+                    const isPartial = Number.isFinite(available) &&
+                        Number.isFinite(withdrawal) &&
+                        Math.round(withdrawal * 100) > 0 &&
+                        Math.round(withdrawal * 100) < Math.round(available * 100);
+
+                    let visibleCount = 0;
+
+                    $schedule.find('.withdrawal-profit-record').each(function() {
+                        const $profitRow = $(this);
+                        const visible = selected && isPartial && monthStart !== null &&
+                            $profitRow.attr('data-release-date') >= monthStart;
+
+                        $profitRow.prop('hidden', !visible);
+                        $profitRow.find('.withdrawal-profit-amount').prop('disabled', !visible);
+                        $profitRow.find('.withdrawal-profit-row-number')
+                            .text(visible ? ++visibleCount : '');
+                    });
+
+                    $schedule.prop('hidden', visibleCount === 0);
+                    updateWithdrawalProfitTotal($schedule);
+                });
+            }
+
+            function updateWithdrawalProfitTotal($schedule) {
+                let totalCents = 0;
+
+                $schedule.find('.withdrawal-profit-amount:enabled').each(function() {
+                    totalCents += Math.round(Number(this.value) * 100);
+                });
+
+                $schedule.find('.withdrawal-profit-total')
+                    .text((totalCents / 100).toFixed(2));
+            }
+
+            $('#investmentsTableBody').on('input', '.withdrawal-profit-amount', function() {
+                updateWithdrawalProfitTotal($(this).closest('.withdrawal-profit-schedule'));
+            });
+
+            $('#withdrawal_date').on('change', refreshWithdrawalProfitSchedules);
 
             /* ---------- Submit ---------- */
             $('#partialWithdrawalForm').on('submit', function(e) {

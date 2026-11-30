@@ -32,11 +32,44 @@ class UpdateMonthlyPendingProfit extends Command
         // dd($currentMonthStart);
         $currentMonthEnd = $now->copy()->endOfMonth();
 
+        // $investment = Investment::with('profitInterval')->find(525);
+
+        // $rawTermDate = $investment?->getRawOriginal('termination_date');
+        // $termDate = $rawTermDate ? Carbon::parse($rawTermDate)->startOfDay() : null;
+        // $today = Carbon::today();
+        // $cutoff = $termDate && $termDate->lt($today) ? $termDate : $today;
+
+        // dd([
+        //     'investment_status' => $investment?->investment_status,
+        //     'terminate_status' => $investment?->terminate_status,
+        //     'has_profit_interval' => $investment?->profitInterval !== null,
+        //     'termination_date' => $rawTermDate,
+        //     'catch_up_cutoff' => $cutoff->toDateString(),
+        //     'bifurcation_handles_profit' => $termDate && DB::table('partial_withdrawal_bifurcations')
+        //         ->where('investment_id', 525)
+        //         ->whereDate('withdrawal_date', $termDate->toDateString())
+        //         ->where('withdrawal_month_profit', '>', 0)
+        //         ->whereNull('deleted_at')
+        //         ->exists(),
+        //     'march_record_passes_filters' => InvestmentProfitRecord::whereKey(10895)
+        //         ->where('investment_id', 525)
+        //         ->where('has_profit_amount', 1)
+        //         ->where('profit_amount', '>', 0)
+        //         ->whereDate('profit_release_month', '<=', $cutoff)
+        //         ->exists(),
+        // ]);
+
         Investment::with('profitInterval', 'investmentReferral')
             ->where('investment_status', 1)
             ->where('terminate_status', '!=', 2)
             ->chunkById(100, function ($investments) use ($currentMonthStart, $currentMonthEnd, $currentMonth) {
-                // dd($investments);
+                // $found525 = $investments->contains(
+                //     fn($investment) => (int) $investment->id === 525
+                // );
+
+                // $this->line('Investment 525 in this chunk: ' . ($found525 ? 'YES' : 'NO'));
+
+                // return;
 
                 foreach ($investments as $investment) {
                     // investor issue fix
