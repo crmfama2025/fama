@@ -261,11 +261,17 @@ class UpdateMonthlyPendingProfit extends Command
                                 }
                             } else {
                                 if ($nextProfitRelease->lt($currentMonthStart)) {
+                                    // $profitRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
+                                    //     ->whereRaw(
+                                    //         "DATE_FORMAT(profit_release_month, '%Y-%m') <= ?",
+                                    //         [$currentMonth->format('Y-m')]
+                                    //     )
+                                    //     ->where('has_profit_amount', 1)
+                                    //     ->where('profit_amount', '>', 0)
+                                    //     ->get();
                                     $profitRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
-                                        ->whereRaw(
-                                            "DATE_FORMAT(profit_release_month, '%Y-%m') <= ?",
-                                            [$currentMonth->format('Y-m')]
-                                        )
+                                        ->whereRaw("DATE_FORMAT(profit_release_month, '%Y-%m') <= ?", [$currentMonth->format('Y-m')])
+                                        ->whereDate('profit_release_month', '>', Carbon::parse($investment->getRawOriginal('investment_date'))->toDateString())
                                         ->where('has_profit_amount', 1)
                                         ->where('profit_amount', '>', 0)
                                         ->get();
