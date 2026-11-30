@@ -58,6 +58,7 @@ class UpdateMonthlyPendingProfit extends Command
                         // ->whereYear('withdrawal_date', $currentMonthStart->year)
                         ->whereDate('withdrawal_date', '<=', $currentMonthEnd)
                         ->where('payout_status', '!=', 2)
+                        ->whereNull('deleted_at')
                         ->get();
 
                     if ($withdrawal->isNotEmpty()) {
@@ -142,6 +143,7 @@ class UpdateMonthlyPendingProfit extends Command
                         ->where('investment_id', $investment->id)
                         ->whereDate('withdrawal_date', $termDate->toDateString())
                         ->where('withdrawal_month_profit', '>', 0)
+                        ->whereNull('deleted_at')
                         ->exists();
 
                     // if ($investment->profitInterval && !$bifurcationHandlesProfit) {
@@ -209,6 +211,7 @@ class UpdateMonthlyPendingProfit extends Command
                             // ->whereYear('withdrawal_date', $currentMonthStart->year)
                             ->whereDate('withdrawal_date', '<=', $currentMonthEnd)
                             ->where('profit_payout_status', '!=', 2)
+                            ->whereNull('deleted_at')
                             ->get();
 
                         // @dump($partialWithdrawal, $investment->id);
