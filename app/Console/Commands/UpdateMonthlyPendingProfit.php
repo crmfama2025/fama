@@ -36,7 +36,13 @@ class UpdateMonthlyPendingProfit extends Command
             ->where('investment_status', 1)
             ->where('terminate_status', '!=', 2)
             ->chunkById(100, function ($investments) use ($currentMonthStart, $currentMonthEnd, $currentMonth) {
-                dd($investments);
+                $found525 = $investments->contains(
+                    fn($investment) => (int) $investment->id === 525
+                );
+
+                $this->line('Investment 525 in this chunk: ' . ($found525 ? 'YES' : 'NO'));
+
+                return;
 
                 foreach ($investments as $investment) {
                     //investor issue fix
