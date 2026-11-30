@@ -39,7 +39,7 @@ class UpdateMonthlyPendingProfit extends Command
                 // dd($investments);
 
                 foreach ($investments as $investment) {
-                    //investor issue fix
+                    // investor issue fix
                     // $termDate = $investment->termination_date
                     //     ? Carbon::parse($investment->termination_date)
                     //     : null;
@@ -111,7 +111,7 @@ class UpdateMonthlyPendingProfit extends Command
                     // ----------------------------
                     // CATCH-UP: create payouts for due profit records that have none
                     // ----------------------------
-                    //investor issue fix
+                    // investor issue fix
                     // if ($investment->profitInterval && !$termDate) {
                     //     $dueRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
                     //         ->where('has_profit_amount', 1)

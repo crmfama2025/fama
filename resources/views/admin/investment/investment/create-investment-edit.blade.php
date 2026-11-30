@@ -86,6 +86,16 @@
                                     @endif
 
                                     <input type="hidden" name="mode" value="{{ $mode }}">
+                                    {{-- investor issue fix --}}
+                                    @if (request('payout_ids'))
+                                        <input type="hidden" name="reinvest_payout_ids"      value="{{ request('payout_ids') }}">
+                                        <input type="hidden" name="reinvest_paid_date"       value="{{ request('paid_date') }}">
+                                        <input type="hidden" name="reinvest_paid_mode"       value="{{ request('paid_mode') }}">
+                                        <input type="hidden" name="reinvest_paid_company_id" value="{{ request('paid_company_id') }}">
+                                        <input type="hidden" name="reinvest_paid_bank"       value="{{ request('paid_bank') }}">
+                                        <input type="hidden" name="reinvest_cheque_no"       value="{{ request('paid_cheque_number') }}">
+                                        <input type="hidden" name="reinvest_remarks"         value="{{ request('payment_remarks') }}">
+                                    @endif
 
                                     <!-- ================= Investor Information ================= -->
                                     <div class="card card-outline card-info ">
@@ -288,28 +298,6 @@
                                                     </div>
                                                 </div>
 
-
-
-                                                {{-- <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label class="asterisk">Profit Release Date</label>
-                                                        <div class="input-group date" id="profitreleasedate"
-                                                            data-target-input="nearest">
-                                                            <input type="text"
-                                                                class="form-control datetimepicker-input"
-                                                                name="profit_release_date" id="profit_release_date"
-                                                                value="{{ old('profit_release_date', isset($investment->profit_release_date) ? $investment->profit_release_date : '') }}"
-                                                                data-target="#profitreleasedate" placeholder="DD-MM-YYYY">
-                                                            <div class="input-group-append"
-                                                                data-target="#profitreleasedate"
-                                                                data-toggle="datetimepicker">
-                                                                <div class="input-group-text">
-                                                                    <i class="fa fa-calendar"></i>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div> --}}
                                                 <div class="col-md-4">
                                                     <div class="form-group">
                                                         <label>Profit Release Date</label>
@@ -406,40 +394,7 @@
                                                 <tbody id="profitScheduleBody">
 
                                                     @if (isset($investment))
-                                                        {{-- @foreach ($profitRecords as $i => $record)
-                                                            <tr>
-                                                                <td class="row-index">{{ $i + 1 }}</td>
-                                                                <input type="hidden"
-                                                                    name="profit_records[{{ $i }}][id]"
-                                                                    class="profit-row-id" value="{{ $record->id }}">
-                                                                <td>
-                                                                    <div class="input-group date profit-row-date-group"
-                                                                        id="profitRowDate_{{ $i }}"
-                                                                        data-target-input="nearest">
-                                                                        <input type="text"
-                                                                            class="form-control form-control-sm datetimepicker-input profit-row-date"
-                                                                            name="profit_records[{{ $i }}][date]"
-                                                                            value="{{ $record->profit_release_month }}"
-                                                                            placeholder="DD-MM-YYYY"
-                                                                            data-target="#profitRowDate_{{ $i }}">
-                                                                        <div class="input-group-append"
-                                                                            data-target="#profitRowDate_{{ $i }}"
-                                                                            data-toggle="datetimepicker">
-                                                                            <div class="input-group-text"><i
-                                                                                    class="fa fa-calendar"></i></div>
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <input type="number" step="0.01"
-                                                                        class="form-control form-control-sm profit-row-amount"
-                                                                        name="profit_records[{{ $i }}][amount]"
-                                                                        value="{{ $record->profit_amount }}"
-                                                                        placeholder="0.00">
-                                                                </td>
-                                                                <td class="text-center profit-row-delete-cell"></td>
-                                                            </tr>
-                                                        @endforeach --}}
+                                                      
                                                         @foreach ($profitRecords as $i => $record)
                                                             @php
                                                                 $isPaid =
@@ -828,22 +783,7 @@
                                                         </select>
                                                     </div>
                                                 </div>
-                                                {{-- <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label class="asterisk">Invested Company</label>
-                                                        <select class="form-control select2" name="invested_company_id"
-                                                            id="invested_company_id" required>
-                                                            <option value="">Select Company</option>
-                                                            @foreach ($data['investedCompanyBanks'] as $company)
-                                                                <option value="{{ $company->id }}"
-                                                                    data-banks='@json($company->banks)'
-                                                                    {{ old('invested_company_id', isset($investment->invested_company_id) ? $investment->invested_company_id : '') == $company->id ? 'selected' : '' }}>
-                                                                    {{ $company->company_name }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                </div> --}}
+                                               
 
                                                 <div class="col-md-4">
 
@@ -869,49 +809,7 @@
                                             </div>
                                             <div class="row">
                                                 <div class="col-md-12">
-                                                    {{-- @php
-                                                        $allocationRows = old('company_allocations');
-
-                                                        if ($allocationRows === null) {
-                                                            $allocationRows = isset($investment)
-                                                                ? $investment->companyAllocations
-                                                                    ->map(function ($allocation) {
-                                                                        return [
-                                                                            'company_id' => $allocation->company_id,
-                                                                            'allocated_amount' =>
-                                                                                $allocation->allocated_amount,
-                                                                        ];
-                                                                    })
-                                                                    ->values()
-                                                                    ->all()
-                                                                : [];
-
-                                                            // Existing investments using the previous single-company field.
-                                                            if (
-                                                                empty($allocationRows) &&
-                                                                isset($investment) &&
-                                                                $investment->invested_company_id
-                                                            ) {
-                                                                $allocationRows = [
-                                                                    [
-                                                                        'company_id' =>
-                                                                            $investment->invested_company_id,
-                                                                        'allocated_amount' =>
-                                                                            $investment->investment_amount,
-                                                                    ],
-                                                                ];
-                                                            }
-                                                        }
-
-                                                        $allocationRows = array_values(
-                                                            $allocationRows ?: [
-                                                                [
-                                                                    'company_id' => '',
-                                                                    'allocated_amount' => '',
-                                                                ],
-                                                            ],
-                                                        );
-                                                    @endphp --}}
+                                               
                                                     @php
                                                         $allocationRows = old('company_allocations');
 
@@ -951,9 +849,7 @@
                                                     @endphp
 
                                                     <div class="card card-info">
-                                                        {{-- <div class="card-header">
-                                                            <h3 class="card-title">Company Allocations</h3>
-                                                        </div> --}}
+                                                     
 
                                                         <div class="card-body">
                                                             <div class="table-responsive">
@@ -1093,37 +989,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- ================= Nominee & Documents ================= -->
-                                    {{-- <div class="card card-outline card-info ">
-                                        <div class="card-header">
-                                            <h3 class="card-title font-weight-bold">Documents</h3>
-                                        </div>
-
-                                        <div class="card-body">
-                                            <div class="row">
-                                                <div class="col-md-4">
-                                                    <div class="form-group">
-                                                        <label>Upload Contract</label>
-                                                        <input type="file" class="form-control" name="contract_file">
-                                                        @if (isset($investment) && $investment->investmentDocument)
-                                                            <input type="hidden" name="document_id"
-                                                                value="{{ $investment->investmentDocument->id }}">
-                                                            <div class="mt-2">
-                                                                <strong>Existing File:</strong>
-                                                                <a href="{{ asset('storage/' . $investment->investmentDocument->investment_contract_file_path) }}"
-                                                                    target="_blank">
-                                                                    {{ basename($investment->investmentDocument->investment_contract_file_name) }}
-                                                                </a>
-                                                            </div>
-                                                        @endif
-                                                    </div>
-                                                </div>
-
-                                            </div>
-                                        </div>
-                                    </div> --}}
-
-                                    {{-- Reinvestment hidden Inputs --}}
                                     <input type="hidden" name="reinvestment_or_not" value="{{ $reinvestment }}">
                                     <input type="hidden" name="parent_investment_id"
                                         value="{{ $parent_investment_id }}">
@@ -1169,12 +1034,10 @@
     <script>
         $(function() {
 
-            // Select2
             $('.select2').select2({
                 theme: 'bootstrap4'
             });
 
-            // Date Pickers
             @if (!$isRenewal)
                 $('#investmentdate').datetimepicker({
                     format: 'DD-MM-YYYY'
@@ -1220,7 +1083,6 @@
 
             let actual_profit = profitAmount / 12 * tenure;
 
-            // $('#profit_amount').val(profitAmount.toFixed(2));
             $('#profit_amount').val(actual_profit.toFixed(2));
 
         }
@@ -1230,11 +1092,7 @@
             convertAmountToArabic();
         });
 
-        // $('#investment_tenure').on('keyup change', function() {
-        //     calculateProfit();
-        // });
 
-        // convert to investment amount to words in arabic
         function convertAmountToArabic() {
             let investmentAmount = parseFloat($('#investment_amount').val()) || 0;
 
@@ -1280,8 +1138,7 @@
 
             let profitPerInterval = profitAmount / divisor;
             $('#profit_amount_per_interval').val(profitPerInterval.toFixed(2));
-            // Commended because not able to adjust if the toatal of row amount is not matching
-            // $('.profit-row-amount').attr('max', profitPerInterval.toFixed(2));
+          
         }
 
         $('#profit_perc').on('change', function() {
@@ -1296,7 +1153,6 @@
 
 
         function calculateMaturityDate() {
-            // alert("hi");
             let investmentDate = $('#investment_date').val();
             let tenure = parseInt($('#investment_tenure').val()) || 0;
             let grace = parseInt($('#grace_period').val()) || 0;
@@ -1323,7 +1179,6 @@
             syncRowsToTenure();
             calculateProfit();
             calculateProfitPerInterval();
-            // Finally validate schedule total
             updateProfitScheduleTotal();
         });
 
@@ -1379,7 +1234,6 @@
             let banks = selectedOption.data('banks');
             let $bankSelect = $('#investor_bank_id');
             let investments = parseInt(selectedOption.data('investments')) || 0;
-            // console.log(referenceId, investments);
 
             if (editPayoutBatch) {
                 $('#payout_batch_id').val(editPayoutBatch || '').trigger('change');
@@ -1412,7 +1266,6 @@
                 $('#referral-section').hide();
             }
 
-            // Populate investor banks
             $bankSelect.empty().append('<option value="">Select Bank</option>');
             if (!banks || banks.length === 0) return;
 
@@ -1422,7 +1275,6 @@
                 );
             });
 
-            // For edit: select saved bank, otherwise primary bank
             if (selectedBankId) {
                 $bankSelect.val(selectedBankId).trigger('change');
             } else {
@@ -1433,7 +1285,6 @@
             }
         }
 
-        // On change
         $('#investor_id').on('change', function() {
             investorChange();
         });
@@ -1449,19 +1300,11 @@
             let investmentDate = $('#investment_date').val();
             let gracePeriod = parseInt($('#grace_period').val()) || 0;
             let profitIntervalId = $('#profit_interval_id').val();
-            // let releaseDay = parseInt($('#profit_release_day').val()) || null;
 
             if (!investmentDate || !profitIntervalId) {
                 $('#first_profit_release_date').val('');
                 return;
             }
-
-            // Only calculate
-            // if the input is empty
-            // let firstProfitInput = $('#first_profit_release_date');
-            // if (firstProfitInput.val().trim() !== '') {
-            //     return; // keep existing value
-            // }
 
             let parts = investmentDate.split('-');
             let date = new Date(parts[2], parts[1] - 1, parts[0]);
@@ -1470,7 +1313,6 @@
                 $('#first_profit_release_date').val('');
                 return;
             }
-            // console.log('grace period', gracePeriod);
 
             if (gracePeriod == 0) {
                 date.setDate(date.getDate() + 30);
@@ -1480,7 +1322,6 @@
 
             }
 
-            // console.log("Date after grace period:", date);
 
             switch (profitIntervalId) {
                 case '1':
@@ -1507,11 +1348,9 @@
 
 
             $('#first_profit_release_date').val(`${d}-${m}-${y}`);
-            // $('#first_referral_commission_release_date').val(`${d}-${m}-${y}`);
         }
 
 
-        // On page load for edit
         let selectedInvestorBankId = "{{ old('investor_bank_id', $investment->investor_bank_id ?? '') }}";
         @php
             $investorId = old('investor_id', isset($investment) ? $investment->investor_id : $parent['investor_id'] ?? '');
@@ -1539,18 +1378,15 @@
                 );
             });
 
-            // Select the bank if provided (for edit)
             if (selectedBankId) {
                 $bankSelect.val(selectedBankId).trigger('change');
             }
         }
 
-        // On page load for edit
         let selectedCompanyBankId = "{{ old('company_bank_id', $investment->company_bank_id ?? '') }}";
         $('#company_id').val("{{ old('company_id', $investment->company_id ?? '') }}").trigger('change');
         companyChange(selectedCompanyBankId);
 
-        // When user changes company
         $('#company_id').on('change', function() {
             companyChange();
         });
@@ -1566,7 +1402,6 @@
             $('#company_bank_iban').val(existing_iban);
         }
 
-        // Store original bank id from investment table
         let existing_bank_id = "{{ old('company_bank_id', $investment->company_bank_id ?? '') }}";
 
 
@@ -1575,8 +1410,6 @@
             let selectedOption = $('#company_id option:selected');
             let banks = selectedOption.data('banks');
 
-            // If user selected the same bank as in investment table
-            // show investment table values
             if (existing_bank_id && bankId == existing_bank_id) {
                 $('#company_bank_iban').val(existing_iban);
                 $('#company_bank_account_number').val(existing_account_number);
@@ -1584,7 +1417,6 @@
             }
 
             if (banks && bankId) {
-                // Find the selected bank from the banks array
                 let selectedBank = banks.find(bank => bank.id == bankId);
 
                 if (selectedBank) {
@@ -1637,28 +1469,10 @@
                 return;
             }
 
-            // HTML5 validation
-            // if (!this.checkValidity()) {
-            //     // Trigger native browser validation UI
-            //     this.reportValidity();
-            //     return;
-            // }
             const form = this;
 
 
-            // let invalidFields = $("#investmentForm").find('.is-invalid');
-            // alert(invalidFields);
-            // console.log(invalidFields)
-
-
-            // if ($("#investmentForm").find('.is-invalid').length > 0) {
-            //     toastr.error('Please fill all required fields before submitting.');
-            //     return;
-            // }
-
-            // Run custom validation
             if (!validateFormFields(form)) {
-                // Optional: scroll to first error
                 const firstError = form.querySelector('.is-invalid');
                 if (firstError) {
                     firstError.scrollIntoView({
@@ -1702,11 +1516,9 @@
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
                 beforeSend: function() {
-                    // Optional: disable submit button
                     $('#investmentForm button[type="submit"]').attr('disabled', true);
                 },
                 success: function(response) {
-                    // Handle success
                     hideLoader();
 
                     toastr.success(response.message);
@@ -1717,7 +1529,6 @@
                     window.location.href = "{{ route('investment.index') }}";
                 },
                 error: function(xhr) {
-                    // Handle error
                     hideLoader();
 
                     let errMsg = 'Something went wrong!';
@@ -1750,15 +1561,7 @@
         });
     </script>
     <script>
-        // $('#firstprofitreleasedate').on('change.datetimepicker', function(e) {
-        //     // e.date is a moment object
-        //     let fp_date = e.date ? e.date.format('DD-MM-YYYY') : '';
-        //     let $commission = $('#first_referral_commission_release_date');
-
-        //     if (!$commission.val()) {
-        //         $commission.val(fp_date);
-        //     }
-        // });
+       
     </script>
     <script>
         function validateFormFields(form) {
@@ -1778,7 +1581,6 @@
                 }
             });
 
-            // Validate Select2 fields
             $(form).find('select.select2[required]').each(function() {
                 if (!$(this).is(':visible')) return;
 
@@ -1807,16 +1609,13 @@
             let inv_date = $('#investment_date').val();
             let gp = parseInt($('#grace_period').val(), 10);
 
-            // console.log('in,gp', inv_date, gp);
 
-            // Parse DD-MM-YYYY from datepicker
             let parts = inv_date.split('-'); // ["10", "02", "2026"]
             let investmentDate = new Date(parts[2], parts[1] - 1, parts[0]);
 
             let releaseDate = new Date(investmentDate);
             let formattedDate = '';
 
-            // Decide how many days to add based on term
             let daysToAdd = 0;
 
             switch (term) {
@@ -1836,60 +1635,35 @@
                     daysToAdd = gp;
             }
 
-            // Add the total days
             releaseDate.setDate(releaseDate.getDate() + daysToAdd);
 
-            // Format as DD-MM-YYYY
             let day = String(releaseDate.getDate()).padStart(2, '0');
             let month = String(releaseDate.getMonth() + 1).padStart(2, '0');
             let year = releaseDate.getFullYear();
 
             formattedDate = `${day}-${month}-${year}`;
 
-            // Set the input value
             $('#first_referral_commission_release_date').val(formattedDate);
         }
     </script>
 
-    {{-- profit record script --}}
     <script>
         function regenerateProfitScheduleDates() {
 
-            /*
-             * Keep all database dates unchanged on the edit page.
-             */
             if (isEditMode) {
                 return;
             }
 
             let baseDate = calculateProfitEligibleDate();
-            // console.log('calculateProfitEligibleDate', baseDate);
 
             if (!baseDate || isNaN(baseDate.getTime())) {
                 return;
             }
 
-            // for (let i = 0; i < profitRowUid; i++) {
-            //     let $group = $('#profitRowDate_' + i);
-            //     if (!$group.length) continue; // row may have been deleted
-
-            //     let d = new Date(baseDate);
-            //     d.setMonth(d.getMonth() + i); // row 0 = base date, each next row +1 month
-
-            //     let dp = $group.data('DateTimePicker');
-            //     if (dp) {
-            //         dp.date(moment(formatDMY(d), 'DD-MM-YYYY'));
-            //     } else {
-            //         $group.find('input').val(formatDMY(d));
-            //     }
-            // }
 
             $('#profitScheduleBody tr').each(function(index) {
                 const $row = $(this);
 
-                /*
-                 * Never change the date of a paid record.
-                 */
                 if ($row.data('paid') == 1) {
                     return;
                 }
@@ -1953,7 +1727,6 @@
 
 
         function nextRowDate() {
-            // let step = getIntervalStepMonths();
             let $lastRow = $('#profitScheduleBody tr:last');
 
             if ($lastRow.length) {
@@ -1967,10 +1740,7 @@
 
         function initRowDatePicker($row) {
             const $input = $row.find('.profit-row-date');
-            /*
-             * Paid or partially paid records are displayed but their
-             * date picker must not be initialized.
-             */
+            
             if ($row.data('paid') == 1 || $input.prop('disabled')) {
                 return;
             }
@@ -1987,7 +1757,7 @@
             }
         }
 
-        let profitRowUid = 0; // unique id counter for dynamically added rows
+        let profitRowUid = 0; 
 
         function addProfitRow(forceAdd = false) {
             if (isEditMode && !forceAdd) {
@@ -2117,34 +1887,7 @@
             );
         }
 
-        // delete buttons only appear when there are MORE rows than tenure (i.e. tenure was reduced)
-        // function updateDeleteButtonsVisibility() {
-        //     let tenure = parseInt($('#investment_tenure').val()) || 0;
-        //     let currentCount = $('#profitScheduleBody tr').length;
-
-        //     if (currentCount > tenure) {
-        //         // console.log(currentCount, tenure)
-        //         $('#profitScheduleBody tr').each(function() {
-        //             let $cell = $(this).find('.profit-row-delete-cell');
-        //             if (!$cell.find('.remove-profit-row').length) {
-        //                 $cell.html(`
-    //             <button type="button" class="btn btn-danger btn-sm remove-profit-row" title="Delete" data-toggle="tooltip">
-    //                 <i class="fa fa-trash"></i>
-    //             </button>
-    //         `);
-        //             }
-        //         });
-        //         showTenureMismatch(currentCount, tenure);
-        //     } else {
-        //         // console.log("hide called");
-        //         // console.log(currentCount, tenure)
-        //         $('.profit-row-delete-cell').empty();
-        //         // hideTenureMismatch();
-        //         $('#profitScheduleTenureMismatch').remove();
-        //     }
-        //     updateProfitScheduleTotal();
-
-        // }
+     
 
         function updateDeleteButtonsVisibility() {
             const tenure =
@@ -2221,13 +1964,6 @@
             $msg.text(`Tenure reduced — remove ${extra} row(s) manually using the delete button.`).show();
         }
 
-        // function hideTenureMismatch() {
-        //     $('#profitScheduleTenureMismatch').remove();
-        //     $('#investmentSubmitButton').prop('disabled', false);
-        // }
-
-        // sync row count to tenure: add rows if increased; on decrease, DON'T auto-remove -
-        // just expose delete buttons so the user picks which row(s) to delete
         function syncRowsToTenure() {
             let tenure = parseInt($('#investment_tenure').val()) || 0;
             let currentCount = $('#profitScheduleBody tr').length;
@@ -2258,35 +1994,6 @@
             updateDeleteButtonsVisibility();
         }
 
-
-        // manual row delete (only visible when tenure was reduced)
-        // $(document).on('click', '.remove-profit-row', function() {
-        //     let $row = $(this).closest('tr');
-        //     // destroyRowDatePicker($row);
-
-        //     let $idInput = $row.find('.profit-row-id');
-        //     let recordId = $idInput.length ? $idInput.val() : null;
-        //     // alert(recordId);
-        //     if (recordId) {
-        //         removeProfitRecordFromTable(recordId, $row);
-        //     } else {
-        //         removeRowFromDom($row);
-        //         return;
-        //     }
-
-        //     // reindexProfitRows();
-        //     // updateProfitScheduleTotal();
-
-        //     // let tenure = parseInt($('#investment_tenure').val()) || 0;
-        //     // let currentCount = $('#profitScheduleBody tr').length;
-
-        //     // if (currentCount < tenure) {
-        //     //     // deleted past the target - resync tenure field down rather than silently regenerating
-        //     //     $('#investment_tenure').val(currentCount);
-        //     // }
-
-        //     // updateDeleteButtonsVisibility();
-        // });
 
         $(document).on(
             'click',
@@ -2347,37 +2054,10 @@
             calculateProfitDates();
         });
 
-        // function calculateProfitDates() {
-        //     for (let i = 1; i < profitRowUid; i++) {
-
-        //         let startDateVal = $('#profitRowDate_' + (i - 1)).find('input').val();
-        //         // let step = getIntervalStepMonths();
-        //         // console.log('startDateVal', parseDMY(startDateVal));
-        //         let startDate = parseDMY(startDateVal);
-
-        //         if (!startDate || isNaN(startDate.getTime())) {
-        //             return;
-        //         }
-        //         let $group = $('#profitRowDate_' + i);
-        //         if (!$group.length) continue; // row may have been deleted
-
-        //         let d = new Date(startDate);
-        //         // console.log('date before month', formatDMY(d));
-        //         d.setMonth(d.getMonth() + 1);
-        //         // console.log('date', formatDMY(d));
-        //         let dp = $group.data('DateTimePicker');
-        //         if (dp) {
-        //             dp.date(moment(formatDMY(d), 'DD-MM-YYYY'));
-        //         } else {
-        //             $group.find('input').val(formatDMY(d));
-        //         }
-
-        //     }
-        // }
+        
 
         let updatingProfitDates = false;
 
-        // Calendar selection.
         $(document).on(
             'change.datetimepicker',
             '#profitScheduleBody .profit-row-date-group',
@@ -2388,7 +2068,6 @@
             }
         );
 
-        // Manually typed date.
         $(document).on(
             'change',
             '#profitScheduleBody .profit-row-date',
@@ -2473,7 +2152,6 @@
             }
         }
 
-        // manual per-row amount edit - only refresh total/mismatch, don't touch other rows
         $(document).on('input', '.profit-row-amount', function() {
             let max = parseFloat($(this).attr('max'));
             let val = parseFloat($(this).val());
@@ -2692,7 +2370,6 @@
             $(rows).on('input change', 'input, select', refreshAllocations);
             $(investmentInput).on('input change', refreshAllocations);
 
-            // Call this at the beginning of your existing AJAX submit handler.
             window.validateInvestmentAllocations = function() {
                 const validAllocations = refreshAllocations();
                 const validForm = form.reportValidity();

@@ -245,6 +245,7 @@ class InvestorPaymentDistributionService
                         value="' . $row->id . '"
                         data-amount="' . $row->amount_pending . '"
                         data-investor-id="' . $row->investor_id . '"
+                        data-investment-id="' . $row->investment_id . '"
                         data-payout-type="' . $row->payout_type . '"
                         data-company-id="' . ($row->investment->company_id ?? '') . '">
                     <label for="ichek' . $row->id . '"></label>
@@ -523,6 +524,7 @@ class InvestorPaymentDistributionService
                         data-det-id="' . $row->id . '"
                         data-reinvest="1"
                         data-investmentid="' . $row->investment_id . '"
+                        data-investor-id="' . $row->investor_id . '"
                         data-amount="' . $row->amount_pending . '">
                         <i class="fas fa-redo"></i>
                     </a>';
@@ -562,6 +564,7 @@ class InvestorPaymentDistributionService
             'amount'      => (float) $r->amount_pending,
             'company_id'  => $r->investment->company_id ?? null,
             'investor_id' => $r->investor_id,
+            'investment_id' => $r->investment_id,
             'payout_type' => (int) $r->payout_type,
         ])->values();
 

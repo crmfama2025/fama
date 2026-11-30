@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
+use App\Models\InvestorPayout;
+use App\Services\Investment\InvestorPaymentDistributionService;
 
 class InvestmentController extends Controller
 {
@@ -30,6 +32,7 @@ class InvestmentController extends Controller
         protected InvestmentContractDocumentService $investmentContractService,
         protected InvestorLedgerService $investorLedgerService,
         protected InvestorService $investorService,
+        protected InvestorPaymentDistributionService $investorDistrService,
     ) {}
 
     public function index()
@@ -89,17 +92,72 @@ class InvestmentController extends Controller
         // dd($data);
         return view("admin.investment.investment.create-investment-edit", compact("title", "data", 'reinvestment', 'parent_investment_id', 'paymentsCount', 'parent', 'profitRecords', 'mode'));
     }
-
     public function store(Request $request)
     {
-        // dd($request);
         try {
-            $investment = $this->investmentService->createOrRestore($request->all());
-            return response()->json(['success' => true, 'data' => $investment, 'message' => 'Investment created successfully'], 201);
+            $investment = DB::transaction(function () use ($request) {
+
+                // 1. your existing creation logic
+                $investment = $this->investmentService->createOrRestore($request->all());
+
+                // 2. mark the reinvested payouts as paid, same transaction
+                if ($request->filled('reinvest_payout_ids')) {
+                    $this->settleReinvestedPayouts($request);
+                }
+
+                return $investment;
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Investment saved successfully',
+            ]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage(), 'error'   => $e], 500);
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
         }
     }
+
+    private function settleReinvestedPayouts(Request $request): void
+    {
+        $ids = array_values(array_filter(explode(',', (string) $request->reinvest_payout_ids)));
+
+        // Safety: payouts must belong to the investor of the new investment
+        $mismatch = InvestorPayout::whereIn('id', $ids)
+            ->where('investor_id', '!=', $request->investor_id)
+            ->exists();
+
+        if ($mismatch) {
+            throw new \Exception('Selected payouts do not belong to this investor.');
+        }
+
+        $this->investorDistrService->savePayout([
+            'method'             => 'bulk',   // makes reinvest rules apply, works for 1 payout too
+            'reinvest'           => 1,
+            'payout_ids'         => implode(',', $ids),
+            'paid_date'          => $request->reinvest_paid_date,
+            'paid_mode'          => $request->reinvest_paid_mode,
+            'paid_company_id'    => $request->reinvest_paid_company_id ?: null,
+            'paid_bank'          => $request->reinvest_paid_bank ?: null,
+            'paid_cheque_number' => $request->reinvest_cheque_no ?: null,
+            'payment_remarks'    => $request->reinvest_remarks ?: null,
+        ]);
+    }
+
+    // public function store(Request $request)
+    // {
+    //     // dd($request);
+    //     try {
+    //         $investment = $this->investmentService->createOrRestore($request->all());
+    //         return response()->json(['success' => true, 'data' => $investment, 'message' => 'Investment created successfully'], 201);
+    //     } catch (\Exception $e) {
+    //         return response()->json(['success' => false, 'message' => $e->getMessage(), 'error'   => $e], 500);
+    //     }
+    // }
 
     public function getInvestments(Request $request)
     {

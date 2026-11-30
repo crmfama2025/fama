@@ -1173,7 +1173,7 @@ function  next_referralcomm_date($referral, $last_released_date, $payment_terms_
 
 
 // payout distribution updates
-//investor issue fix
+// investor issue fix
 // function  updateInvestmentOnDistribution($payoutData, $distributedData)
 // {
 //     // dd("test");

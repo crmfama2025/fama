@@ -641,6 +641,7 @@
                     amount: parseFloat($(this).data('amount')) || 0,
                     company_id: companyId,
                     investor_id: String($(this).data('investor-id')),
+                    investment_id: String($(this).data('investment-id')),
                     payout_type: parseInt($(this).data('payout-type'))
                 };
             } else {
@@ -822,7 +823,14 @@
                 $('.chq').css('display', '');
                 $('#payoutId').val(button.data('det-id'));
 
+                // investor issue fix
+                $('#modal-payout')
+                    .data('investmentId', button.data('investmentid'))
+                    .data('investorId', button.data('investor-id'));
+
                 let reinvest = button.data('reinvest');
+
+                // let reinvest = button.data('reinvest');
                 $('#reinvest').val(reinvest);
 
                 let totalAmount = parseFloat(button.data('amount')) || 0;
@@ -1059,20 +1067,88 @@
             );
         }
 
+        // function submitForm() {
+            
+        //     var form = document.getElementById('PayoutSubmitForm');
+        //     var fdata = new FormData(form);
+
+        //     fdata.append('_token', $('meta[name="csrf-token"]').attr('content'));
+
+        //     var selectedValues = [];
+
+        //     if ($('#method').val() == 'single') {
+        //         selectedValues.push($('#payoutId').val());
+        //     } else {
+        //         selectedValues = selectedIds();
+        //     }
+
+        //     fdata.append('payout_ids', selectedValues);
+
+        //     showLoader();
+
+        //     $.ajax({
+        //         type: "POST",
+        //         url: "{{ route('payout.distribute.save') }}",
+        //         data: fdata,
+        //         dataType: "json",
+        //         processData: false,
+        //         contentType: false,
+        //         success: function(response) {
+        //             $('#modal-payout').modal('hide');
+        //             hideLoader();
+        //             toastr.success(response.message);
+
+        //             // if ($('#reinvest').val() == 1) {
+        //             //     let params = {
+        //             //         reinvestment: $('#reinvest').val(),
+        //             //         parent_id: response.data[0].investment_id,
+        //             //         investor_id: response.data[0].investor_id,
+        //             //         amount: response.data[0].amount_paid,
+        //             //         date: response.data[0].paid_date
+        //             //     };
+        //             //     window.location.href = "{{ route('investment.create') }}?" + $.param(params);
+        //             // }
+        //             if ($('#reinvest').val() == 1) {
+        //                 let totalPaid = 0;
+        //                 response.data.forEach(r => totalPaid += parseFloat(r.amount_paid) || 0);
+
+        //                 let params = {
+        //                     reinvestment: 1,
+        //                     parent_id: response.data[0].investment_id,
+        //                     investor_id: response.data[0].investor_id,
+        //                     amount: totalPaid.toFixed(2),
+        //                     date: response.data[0].paid_date
+        //                 };
+        //                 window.location.href = "{{ route('investment.create') }}?" + $.param(params);
+        //             } else {
+        //                 clearSelection();
+        //                 $('#payoutPendingTable').DataTable().ajax.reload();
+        //             }
+        //         },
+        //         error: function(errors) {
+        //             hideLoader();
+        //             toastr.error(errors.responseJSON?.message || 'Something went wrong.');
+        //         }
+        //     });
+        // }
         function submitForm() {
+
+            // REINVEST: do NOT pay anything here. Just go to the investment form.
+            if ($('#reinvest').val() == 1) {
+                redirectToReinvest();
+                return;
+            }
+
             var form = document.getElementById('PayoutSubmitForm');
             var fdata = new FormData(form);
-
             fdata.append('_token', $('meta[name="csrf-token"]').attr('content'));
 
             var selectedValues = [];
-
             if ($('#method').val() == 'single') {
                 selectedValues.push($('#payoutId').val());
             } else {
-                selectedValues = selectedIds(); // all selected, including other pages
+                selectedValues = selectedIds();
             }
-
             fdata.append('payout_ids', selectedValues);
 
             showLoader();
@@ -1088,33 +1164,8 @@
                     $('#modal-payout').modal('hide');
                     hideLoader();
                     toastr.success(response.message);
-
-                    // if ($('#reinvest').val() == 1) {
-                    //     let params = {
-                    //         reinvestment: $('#reinvest').val(),
-                    //         parent_id: response.data[0].investment_id,
-                    //         investor_id: response.data[0].investor_id,
-                    //         amount: response.data[0].amount_paid,
-                    //         date: response.data[0].paid_date
-                    //     };
-                    //     window.location.href = "{{ route('investment.create') }}?" + $.param(params);
-                    // }
-                    if ($('#reinvest').val() == 1) {
-                        let totalPaid = 0;
-                        response.data.forEach(r => totalPaid += parseFloat(r.amount_paid) || 0);
-
-                        let params = {
-                            reinvestment: 1,
-                            parent_id: response.data[0].investment_id,
-                            investor_id: response.data[0].investor_id,
-                            amount: totalPaid.toFixed(2),
-                            date: response.data[0].paid_date
-                        };
-                        window.location.href = "{{ route('investment.create') }}?" + $.param(params);
-                    } else {
-                        clearSelection();
-                        $('#payoutPendingTable').DataTable().ajax.reload();
-                    }
+                    clearSelection();
+                    $('#payoutPendingTable').DataTable().ajax.reload();
                 },
                 error: function(errors) {
                     hideLoader();
@@ -1122,6 +1173,55 @@
                 }
             });
         }
+
+    function redirectToReinvest() {
+        const isSingle = $('#method').val() == 'single';
+        const paidMode = $('#PayoutSubmitForm [name="paid_mode"]:checked').val() || '';
+        const paidDate = $('#PayoutSubmitForm [name="paid_date"]').val() || '';
+
+        // savePayout() requires these later, so check them now
+        if (!paidDate) {
+            toastr.error('Payout date is required.');
+            return;
+        }
+        if (!paidMode) {
+            toastr.error('Payment mode is required.');
+            return;
+        }
+
+        let ids, investmentId, investorId;
+
+        if (isSingle) {
+            ids = [$('#payoutId').val()];
+            investmentId = $('#modal-payout').data('investmentId');
+            investorId = $('#modal-payout').data('investorId');
+        } else {
+            ids = selectedIds();
+            const first = Object.values(selected)[0];
+            investmentId = first.investment_id;
+            investorId = first.investor_id;
+        }
+
+        const params = {
+            reinvestment: 1,
+            parent_id: investmentId,
+            investor_id: investorId,
+            amount: (parseFloat($('#paid_amount').val()) || 0).toFixed(2),
+            date: paidDate,
+
+            // carried to the investment form, used when it is saved
+            payout_ids: ids.join(','),
+            paid_date: paidDate,
+            paid_mode: paidMode,
+            paid_company_id: $('#paid_company').val() || '',
+            paid_bank: $('#bank_name').val() || '',
+            paid_cheque_number: $('#cheque_no').val() || '',
+            payment_remarks: $('#PayoutSubmitForm [name="payment_remarks"]').val() || ''
+        };
+
+        $('#modal-payout').modal('hide');
+        window.location.href = "{{ route('investment.create') }}?" + $.param(params);
+    }
     </script>
     @include('admin.investment.investor-payout-bulkjs');
 @endsection
