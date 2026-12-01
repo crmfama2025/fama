@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Investment\InvestorPaymentDistributionService;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -12,11 +13,11 @@ class MarkReinvestedPayouts extends Command
 {
     protected $signature = 'profit:mark-reinvested
         {file : Path to the tab-separated reinvestment list}
-        {--apply : Save the verified profit rows}
+        {--apply : Save the verified payout rows}
         {--paid-by= : Payment user ID}
         {--paid-mode= : Payment mode ID}';
 
-    protected $description = 'Match historical profit payouts and record their reinvestment';
+    protected $description = 'Match historical payouts and record their reinvestment';
 
     public function handle(): int
     {
@@ -49,7 +50,7 @@ class MarkReinvestedPayouts extends Command
             // dd($columns);
             $required = ['parent investment code', 'inv code', 'payout date', 'payout type', 'payout amount', 'remark'];
             if (array_diff($required, $header)) {
-                $this->error('The file must contain Parent Investment Code, Inv Code, Payout Date, Payout Type and Payout Amount.');
+                $this->error('The file must contain Parent Investment Code, Inv Code, Payout Date, Payout Type, Payout Amount and Remark.');
                 return self::FAILURE;
             }
 
@@ -66,16 +67,23 @@ class MarkReinvestedPayouts extends Command
                 $type = $value('payout type');
                 $date = $value('payout date');
                 $remark = $value('remark');
-                $parsed = DateTimeImmutable::createFromFormat('!d-m-Y', $date);
+                $dateFormat = preg_match('/^\d{4}-/', $date) ? 'Y-m-d' : 'd-m-Y';
+                $parsed = DateTimeImmutable::createFromFormat('!' . $dateFormat, $date);
                 $amount = $value('payout amount');
                 $results[$line] = [$line, $oldCode, $newCode, $date, $amount, '', ''];
 
-                if (strcasecmp($type, 'Settlement') !== 0) {
+                $payoutType = match (strtolower($type)) {
+                    'profit' => 1,
+                    'withdrawal', 'settlement' => 6,
+                    default => null,
+                };
+
+                if ($payoutType === null) {
                     $results[$line][6] = 'Skipped payout type ' . $type;
                     continue;
                 }
                 if (
-                    !$parsed || $parsed->format('d-m-Y') !== $date ||
+                    !$parsed || $parsed->format($dateFormat) !== $date ||
                     !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $amount) || (float) $amount <= 0
                 ) {
                     $results[$line][6] = 'Invalid date or amount';
@@ -83,7 +91,7 @@ class MarkReinvestedPayouts extends Command
                 }
 
                 try {
-                    $rows[$line] = $this->matchPayout($oldCode, $newCode, $parsed->format('Y-m-d'), $amount);
+                    $rows[$line] = $this->matchPayout($oldCode, $newCode, $parsed->format('Y-m-d'), $amount, $payoutType);
                     $rows[$line]['remark'] = $remark === '' ? null : $remark;
                     $results[$line][5] = $rows[$line]['payoutId'];
                 } catch (RuntimeException $error) {
@@ -104,6 +112,11 @@ class MarkReinvestedPayouts extends Command
         $canApply = !$apply || ($jsonCapable && ctype_digit((string) $paidBy) &&
             (int) $paidBy > 0 && ctype_digit((string) $paidMode));
 
+        if ($apply && $canApply && !auth()->onceUsingId((int) $paidBy)) {
+            $this->error('The selected payment user does not exist.');
+            return self::FAILURE;
+        }
+
         $applied = 0;
         $failed = false;
         foreach ($rows as $line => $row) {
@@ -112,8 +125,8 @@ class MarkReinvestedPayouts extends Command
                 continue;
             }
             try {
-                $status = DB::transaction(function () use ($row, $apply, $canApply, $paidBy, $paidMode) {
-                    return $this->processPayout($row, $apply && $canApply, $paidBy, $paidMode);
+                $status = DB::transaction(function () use ($row, $apply, $canApply, $paidMode) {
+                    return $this->processPayout($row, $apply && $canApply, $paidMode);
                 }, 3);
                 $results[$line][6] = $status;
                 $applied += (int) ($status === 'Applied');
@@ -138,7 +151,7 @@ class MarkReinvestedPayouts extends Command
         return $canApply && !$failed ? self::SUCCESS : self::FAILURE;
     }
 
-    private function matchPayout(string $oldCode, string $newCode, string $date, string $amount): array
+    private function matchPayout(string $oldCode, string $newCode, string $date, string $amount, int $payoutType): array
     {
         $investments = DB::table('investments')->whereNull('deleted_at');
         $old = (clone $investments)->where('investment_code', $oldCode)->limit(2)->get();
@@ -152,13 +165,13 @@ class MarkReinvestedPayouts extends Command
 
         $payouts = DB::table('investor_payouts')
             ->where('investment_id', $old[0]->id)
-            ->where('payout_type', 6)
+            ->where('payout_type', $payoutType)
             ->where('original_profit_date', $date)
             ->where('payout_amount', $amount)
             ->whereNull('deleted_at')
             ->limit(2)->pluck('id');
         if ($payouts->count() !== 1) {
-            throw new RuntimeException($payouts->isEmpty() ? 'No exact profit payout' : 'Multiple exact profit payouts');
+            throw new RuntimeException($payouts->isEmpty() ? 'No exact payout for this type, date and amount' : 'Multiple exact payouts for this type, date and amount');
         }
 
         return [
@@ -168,11 +181,12 @@ class MarkReinvestedPayouts extends Command
             'newCode' => $newCode,
             'date' => $date,
             'amount' => $amount,
-            'payoutId' => $payouts[0]
+            'payoutId' => $payouts[0],
+            'payoutType' => $payoutType,
         ];
     }
 
-    private function processPayout(array $row, bool $apply, $paidBy, $paidMode): string
+    private function processPayout(array $row, bool $apply, $paidMode): string
     {
         // dd($row);
         $investments = DB::table('investments')->whereIn('id', [$row['oldId'], $row['newId']])
@@ -182,7 +196,7 @@ class MarkReinvestedPayouts extends Command
         $payout = DB::table('investor_payouts')
             ->where('id', $row['payoutId'])
             ->where('investment_id', $row['oldId'])
-            ->where('payout_type', 6)
+            ->where('payout_type', $row['payoutType'])
             ->where('original_profit_date', $row['date'])
             ->where('payout_amount', $row['amount'])
             ->whereNull('deleted_at')->lockForUpdate()->first();
@@ -214,28 +228,18 @@ class MarkReinvestedPayouts extends Command
             $parents[] = (int) $old->id;
         }
 
-        $now = now();
-        DB::table('investor_payment_distributions')->insert([
-            'payout_id' => $payout->id,
-            'investor_id' => $payout->investor_id,
-            'investment_id' => $old->id,
-            'amount_paid' => $payout->payout_amount,
-            'paid_date' => $row['date'],
-            'paid_mode_id' => $paidMode,
+        app(InvestorPaymentDistributionService::class)->savePayout([
+            'method' => 'single',
+            'payout_ids' => [$payout->id],
+            'paid_amount' => $payout->amount_pending,
+            'paid_date' => DateTimeImmutable::createFromFormat('!Y-m-d', $row['date'])->format('d-m-Y'),
+            'paid_mode' => $paidMode,
             'paid_company_id' => $old->company_id,
             'paid_bank' => $old->company_bank_id,
-            'paid_by' => $paidBy,
             'payment_remarks' => $row['remark'],
-            'created_at' => $now,
-            'updated_at' => $now,
         ]);
-        DB::table('investor_payouts')->where('id', $payout->id)->update([
-            'is_processed' => 1,
-            'amount_paid' => $payout->payout_amount,
-            'amount_pending' => 0,
-            'updated_by' => $paidBy,
-            'updated_at' => $now,
-        ]);
+
+        $now = now();
         DB::table('investments')->where('id', $old->id)->update([
             'has_reinvestment' => 1,
             'reinvested_count' => (int) $old->reinvested_count + 1,
