@@ -181,42 +181,42 @@ class UpdateMonthlyPendingProfit extends Command
 
                     // if ($investment->profitInterval && !$bifurcationHandlesProfit) {
 
-                    $runCatchUp = (int) $investment->investment_term_type === 2;
+                    // $runCatchUp = (int) $investment->investment_term_type === 2;
 
-                    if ($investment->profitInterval  && !$bifurcationHandlesProfit) {
-                        // Never pay profit dated after today, or after the termination date
-                        $cutoff = Carbon::today();
-                        if ($termDate && $termDate->lt($cutoff)) {
-                            $cutoff = $termDate->copy();
-                        }
+                    // if ($investment->profitInterval  && !$bifurcationHandlesProfit) {
+                    //     // Never pay profit dated after today, or after the termination date
+                    //     $cutoff = Carbon::today();
+                    //     if ($termDate && $termDate->lt($cutoff)) {
+                    //         $cutoff = $termDate->copy();
+                    //     }
 
-                        $dueRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
-                            ->where('has_profit_amount', 1)
-                            ->where('profit_amount', '>', 0)
-                            ->whereDate('profit_release_month', '<=', $cutoff)
-                            ->whereNotExists(function ($q) {
-                                $q->select(DB::raw(1))
-                                    ->from('investor_payouts')
-                                    ->whereColumn('investor_payouts.investment_profit_record_id', 'investment_profit_records.id')
-                                    ->where('investor_payouts.payout_type', 1)
-                                    ->whereNull('investor_payouts.deleted_at');
-                            })
-                            ->get();
+                    //     $dueRecords = InvestmentProfitRecord::where('investment_id', $investment->id)
+                    //         ->where('has_profit_amount', 1)
+                    //         ->where('profit_amount', '>', 0)
+                    //         ->whereDate('profit_release_month', '<=', $cutoff)
+                    //         ->whereNotExists(function ($q) {
+                    //             $q->select(DB::raw(1))
+                    //                 ->from('investor_payouts')
+                    //                 ->whereColumn('investor_payouts.investment_profit_record_id', 'investment_profit_records.id')
+                    //                 ->where('investor_payouts.payout_type', 1)
+                    //                 ->whereNull('investor_payouts.deleted_at');
+                    //         })
+                    //         ->get();
 
-                        foreach ($dueRecords as $rec) {
-                            print('catch-up profit record ' . $rec->id . ' ----------' . PHP_EOL);
+                    //     foreach ($dueRecords as $rec) {
+                    //         print('catch-up profit record ' . $rec->id . ' ----------' . PHP_EOL);
 
-                            $this->createInvestorpayout(
-                                1,                                   // payout type 1 = profit
-                                $currentMonthStart,
-                                $investment,
-                                null,
-                                null,
-                                Carbon::parse($rec->getRawOriginal('profit_release_month')),
-                                $rec
-                            );
-                        }
-                    }
+                    //         $this->createInvestorpayout(
+                    //             1,                                   // payout type 1 = profit
+                    //             $currentMonthStart,
+                    //             $investment,
+                    //             null,
+                    //             null,
+                    //             Carbon::parse($rec->getRawOriginal('profit_release_month')),
+                    //             $rec
+                    //         );
+                    //     }
+                    // }
 
                     if ($investment->profitInterval && $investment->next_profit_release_date) {
                         $nextProfitRelease = Carbon::parse($investment->next_profit_release_date);
