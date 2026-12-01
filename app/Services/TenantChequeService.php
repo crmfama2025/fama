@@ -1082,22 +1082,76 @@ class TenantChequeService
         $allIds = $idsByAllocation->flatten()->unique()->values()->all();
 
         // One query for every receivable used by the exported allocations
-        $details = ClearedReceivable::query()
-            ->whereIn('cleared_receivables.id', $allIds)
-            ->join('agreement_payment_details', 'agreement_payment_details.id', '=', 'cleared_receivables.agreement_payment_details_id')
-            ->join('agreements', 'agreements.id', '=', 'agreement_payment_details.agreement_id')
-            ->join('contracts', 'contracts.id', '=', 'agreements.contract_id')
-            ->leftJoin('agreement_units', 'agreement_units.agreement_id', '=', 'agreements.id')
-            ->leftJoin('contract_unit_details', 'contract_unit_details.id', '=', 'agreement_units.contract_unit_details_id')
-            ->leftJoin('contract_subunit_details', 'contract_subunit_details.id', '=', 'agreement_units.contract_subunit_details_id')
-            ->select(
-                'cleared_receivables.id as cleared_receivable_id',
-                'contracts.project_number',
-                'contract_unit_details.unit_number',
-                'contract_subunit_details.subunit_no'
-            )
-            ->get()
-            ->groupBy('cleared_receivable_id');
+        // $details = ClearedReceivable::query()
+        //     ->whereIn('cleared_receivables.id', $allIds)
+        //     ->join('agreement_payment_details', 'agreement_payment_details.id', '=', 'cleared_receivables.agreement_payment_details_id')
+        //     ->join('agreements', 'agreements.id', '=', 'agreement_payment_details.agreement_id')
+        //     ->join('contracts', 'contracts.id', '=', 'agreements.contract_id')
+        //     ->leftJoin('agreement_units', 'agreement_units.agreement_id', '=', 'agreements.id')
+        //     ->leftJoin('contract_unit_details', 'contract_unit_details.id', '=', 'agreement_units.contract_unit_details_id')
+        //     ->leftJoin('contract_subunit_details', 'contract_subunit_details.id', '=', 'agreement_units.contract_subunit_details_id')
+        //     ->select(
+        //         'cleared_receivables.id as cleared_receivable_id',
+        //         'contracts.project_number',
+        //         'contract_unit_details.unit_number',
+        //         'contract_subunit_details.subunit_no'
+        //     )
+        //     ->get()
+        //     ->groupBy('cleared_receivable_id');
+        $details = collect();
+
+        foreach (array_chunk($allIds, 500) as $idChunk) {
+
+            $chunkDetails = ClearedReceivable::query()
+                ->whereIn('cleared_receivables.id', $idChunk)
+                ->join(
+                    'agreement_payment_details',
+                    'agreement_payment_details.id',
+                    '=',
+                    'cleared_receivables.agreement_payment_details_id'
+                )
+                ->join(
+                    'agreements',
+                    'agreements.id',
+                    '=',
+                    'agreement_payment_details.agreement_id'
+                )
+                ->join(
+                    'contracts',
+                    'contracts.id',
+                    '=',
+                    'agreements.contract_id'
+                )
+                ->leftJoin(
+                    'agreement_units',
+                    'agreement_units.agreement_id',
+                    '=',
+                    'agreements.id'
+                )
+                ->leftJoin(
+                    'contract_unit_details',
+                    'contract_unit_details.id',
+                    '=',
+                    'agreement_units.contract_unit_details_id'
+                )
+                ->leftJoin(
+                    'contract_subunit_details',
+                    'contract_subunit_details.id',
+                    '=',
+                    'agreement_units.contract_subunit_details_id'
+                )
+                ->select(
+                    'cleared_receivables.id as cleared_receivable_id',
+                    'contracts.project_number',
+                    'contract_unit_details.unit_number',
+                    'contract_subunit_details.subunit_no'
+                )
+                ->get();
+
+            $details = $details->concat($chunkDetails);
+        }
+
+        $details = $details->groupBy('cleared_receivable_id');
 
         return $allocations->values()->map(function ($row, $index) use ($idsByAllocation, $details) {
             $grouped = [];
