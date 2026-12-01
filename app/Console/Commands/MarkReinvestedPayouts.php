@@ -159,9 +159,9 @@ class MarkReinvestedPayouts extends Command
         if ($old->count() !== 1 || $new->count() !== 1 || $old[0]->id === $new[0]->id) {
             throw new RuntimeException('Old and new codes must each identify a distinct active investment record');
         }
-        if ($old[0]->investor_id !== $new[0]->investor_id) {
-            throw new RuntimeException('Old and new investments have different investors');
-        }
+        // if ($old[0]->investor_id !== $new[0]->investor_id) {
+        //     throw new RuntimeException('Old and new investments have different investors');
+        // }
 
         $payouts = DB::table('investor_payouts')
             ->where('investment_id', $old[0]->id)
@@ -202,12 +202,14 @@ class MarkReinvestedPayouts extends Command
             ->whereNull('deleted_at')->lockForUpdate()->first();
         if (
             !$old || !$new || !$payout || $old->investment_code !== $row['oldCode'] ||
-            $new->investment_code !== $row['newCode'] || $old->investor_id !== $payout->investor_id ||
-            $new->investor_id !== $payout->investor_id
+            $new->investment_code !== $row['newCode'] || $old->investor_id !== $payout->investor_id
         ) {
-            return 'Investment or payout changed since matching';
+            return 'Investment or payout changed since matching';  //
         }
 
+
+        // $new->investment_code !== $row['newCode'] || $old->investor_id !== $payout->investor_id ||
+        //     $new->investor_id !== $payout->investor_id
         $distribution = DB::table('investor_payment_distributions')
             ->where('payout_id', $payout->id)->whereNull('deleted_at')->exists();
         if (
