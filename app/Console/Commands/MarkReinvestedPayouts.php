@@ -70,7 +70,7 @@ class MarkReinvestedPayouts extends Command
                 $amount = $value('payout amount');
                 $results[$line] = [$line, $oldCode, $newCode, $date, $amount, '', ''];
 
-                if (strcasecmp($type, 'Profit') !== 0) {
+                if (strcasecmp($type, 'Withdrawal') !== 0) {
                     $results[$line][6] = 'Skipped payout type ' . $type;
                     continue;
                 }
