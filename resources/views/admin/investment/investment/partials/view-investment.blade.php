@@ -1,4 +1,23 @@
- @if ($investment->parentInvestment)
+ @php
+     $parents = $investment->parentInvestment()->get();
+ @endphp
+
+ @if ($parents->isNotEmpty())
+     <div class="alert alert-default-info">
+         <strong>Reinvestment</strong><br>
+         Parent Investments:
+         <ul class="mb-0">
+             @foreach ($parents as $parent)
+                 <li>
+                     <a href="{{ route('investment.show', $parent->id) }}" class="text-bold text-info">
+                         #{{ $parent->investment_code }}
+                     </a>
+                 </li>
+             @endforeach
+         </ul>
+     </div>
+ @endif
+ {{-- @if ($investment->parentInvestment)
      <div class="alert alert-default-info ">
          <strong>Reinvestment</strong><br>
          Parent Investment:
@@ -6,7 +25,7 @@
              #{{ $investment->parentInvestment->investment_code }}
          </a>
      </div>
- @endif
+ @endif --}}
  <div class="card card-outline card-info">
 
 
