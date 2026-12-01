@@ -1,6 +1,5 @@
  @php
      $parents = $investment->parentInvestment()->get();
-     dd($parents);
  @endphp
 
  @if ($parents->isNotEmpty())
