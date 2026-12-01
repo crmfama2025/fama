@@ -102,7 +102,7 @@ class InvestmentController extends Controller
 
                 // 2. mark the reinvested payouts as paid, same transaction
                 if ($request->filled('reinvest_payout_ids')) {
-                    $this->settleReinvestedPayouts($request);
+                    $this->settleReinvestedPayouts($request, $investment);
                 }
 
                 return $investment;
@@ -121,22 +121,33 @@ class InvestmentController extends Controller
             ], 500);
         }
     }
-
-    private function settleReinvestedPayouts(Request $request): void
+    private function settleReinvestedPayouts(Request $request, $investment): void
     {
+        // works whether createOrRestore() returned a model or an array
+        $investment = Investment::findOrFail(data_get($investment, 'id'));
+
         $ids = array_values(array_filter(explode(',', (string) $request->reinvest_payout_ids)));
 
         // Safety: payouts must belong to the investor of the new investment
         $mismatch = InvestorPayout::whereIn('id', $ids)
-            ->where('investor_id', '!=', $request->investor_id)
+            ->where('investor_id', '!=', $investment->investor_id)
             ->exists();
 
         if ($mismatch) {
             throw new \Exception('Selected payouts do not belong to this investor.');
         }
 
+        // distinct parent investments of the selected payouts (profit or withdrawal)
+        $parentIds = InvestorPayout::whereIn('id', $ids)
+            ->pluck('investment_id')
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->reject(fn($id) => $id === (int) $investment->id)
+            ->values();
+
+        // A. payouts: is_processed = 1, amount_pending = 0
         $this->investorDistrService->savePayout([
-            'method'             => 'bulk',   // makes reinvest rules apply, works for 1 payout too
+            'method'             => 'bulk',
             'reinvest'           => 1,
             'payout_ids'         => implode(',', $ids),
             'paid_date'          => $request->reinvest_paid_date,
@@ -146,7 +157,46 @@ class InvestmentController extends Controller
             'paid_cheque_number' => $request->reinvest_cheque_no ?: null,
             'payment_remarks'    => $request->reinvest_remarks ?: null,
         ]);
+
+        // B. child investment: all parents
+        $investment->update([
+            'reinvestment_or_not'   => 1,
+            'parent_investment_id'  => $parentIds->first(),   // old column keeps the first parent
+            'parent_investment_ids' => $parentIds->all(),     // e.g. [12, 15, 18]
+        ]);
+
+        // C. each parent: flagged once per reinvest
+        Investment::whereIn('id', $parentIds)->update([
+            'has_reinvestment' => 1,
+            'reinvested_count' => DB::raw('COALESCE(reinvested_count, 0) + 1'),
+        ]);
     }
+
+    // private function settleReinvestedPayouts(Request $request, $investment): void
+    // {
+    //     $ids = array_values(array_filter(explode(',', (string) $request->reinvest_payout_ids)));
+
+    //     // Safety: payouts must belong to the investor of the new investment
+    //     $mismatch = InvestorPayout::whereIn('id', $ids)
+    //         ->where('investor_id', '!=', $request->investor_id)
+    //         ->exists();
+
+    //     if ($mismatch) {
+    //         throw new \Exception('Selected payouts do not belong to this investor.');
+    //     }
+
+    //     $this->investorDistrService->savePayout([
+    //         'method'             => 'bulk',
+    //         'reinvest'           => 1,
+    //         'payout_ids'         => implode(',', $ids),
+    //         'paid_date'          => $request->reinvest_paid_date,
+    //         'paid_mode'          => $request->reinvest_paid_mode,
+    //         'paid_company_id'    => $request->reinvest_paid_company_id ?: null,
+    //         'paid_bank'          => $request->reinvest_paid_bank ?: null,
+    //         'paid_cheque_number' => $request->reinvest_cheque_no ?: null,
+    //         'payment_remarks'    => $request->reinvest_remarks ?: null,
+    //     ]);
+    // }
 
     // public function store(Request $request)
     // {

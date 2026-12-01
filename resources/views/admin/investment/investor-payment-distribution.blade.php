@@ -682,6 +682,7 @@
                         amount: parseFloat(i.amount) || 0,
                         company_id: String(i.company_id),
                         investor_id: String(i.investor_id),
+                        investment_id: String(i.investment_id),
                         payout_type: parseInt(i.payout_type)
                     };
                 });
@@ -788,8 +789,8 @@
                 toastr.error('Reinvest All works only for payouts of the same investor.');
                 return false;
             }
-            if (vals.some(s => s.payout_type !== 1)) {
-                toastr.error('Only Profit payouts can be reinvested.');
+            if (vals.some(s => ![1, 6].includes(s.payout_type))) {
+                toastr.error('Only Profit and Withdrawal/Settlement payouts can be reinvested.');
                 return false;
             }
         });

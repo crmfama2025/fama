@@ -12,6 +12,7 @@ use App\Models\InvestmentRenewalEditLog;
 use App\Models\Investor;
 use App\Models\InvestorAgreementType;
 use App\Models\PaymentTerms;
+use App\Models\InvestorPayout;
 use App\Models\PayoutBatch;
 use App\Models\ProfitInterval;
 use App\Models\ReferralCommissionFrequency;
@@ -93,6 +94,7 @@ class InvestmentService
 
             // dd("test");
             // ---------------- Investment ----------------
+
             $investmentData = [
                 'investment_code' => $investment_code,
                 'investor_id' => $data['investor_id'],
