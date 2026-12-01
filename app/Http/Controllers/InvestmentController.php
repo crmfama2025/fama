@@ -161,8 +161,7 @@ class InvestmentController extends Controller
         // B. child investment: all parents
         $investment->update([
             'reinvestment_or_not'   => 1,
-            'parent_investment_id'  => $parentIds->first(),   // old column keeps the first parent
-            'parent_investment_ids' => $parentIds->all(),     // e.g. [12, 15, 18]
+            'parent_investment_id'  => $parentIds->all(),   // old column keeps the first parent
         ]);
 
         // C. each parent: flagged once per reinvest
