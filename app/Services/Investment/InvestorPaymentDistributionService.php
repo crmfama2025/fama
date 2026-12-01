@@ -515,7 +515,7 @@ class InvestorPaymentDistributionService
                     <i class="fas fa-dollar-sign"></i>
                 </a>';
 
-                if ((int) $row->payout_type === 1) {
+                if (in_array((int) $row->payout_type, [1, 6], true)) {
                     $action .= '<a class="btn btn-secondary btn-sm"
                         title="Re-Invest"
                         data-toggle="modal"
@@ -807,7 +807,7 @@ class InvestorPaymentDistributionService
             if ($payouts->pluck('investor_id')->unique()->count() > 1) {
                 throw new \Exception('Reinvest All is only allowed for payouts of the same investor.');
             }
-            if ($payouts->contains(fn($p) => (int) $p->payout_type !== 1)) {
+            if ($payouts->contains(fn($p) => !in_array((int) $p->payout_type, [1, 6], true))) {
                 throw new \Exception('Only profit payouts can be reinvested.');
             }
         }

@@ -62,6 +62,7 @@ class Investment extends Model
 
         'reinvestment_or_not',
         'parent_investment_id',
+        'parent_investment_ids',
         'has_reinvestment',
         'reinvested_count',
 
@@ -109,6 +110,7 @@ class Investment extends Model
     protected $casts = [
         'company_bank_iban' => CustomEncrypted::class,
         'company_bank_account_number' => CustomEncrypted::class,
+        'parent_investment_ids' => 'array',
     ];
 
     public function investor()
@@ -331,5 +333,13 @@ class Investment extends Model
     public function addedBy()
     {
         return $this->belongsTo(User::class, 'added_by');
+    }
+    public function parentInvestments()
+    {
+        return self::whereIn('id', $this->parent_investment_ids ?? []);
+    }
+    public function scopeReinvestedFrom(Builder $query, int $parentId): Builder
+    {
+        return $query->whereJsonContains('parent_investment_ids', $parentId);
     }
 }
