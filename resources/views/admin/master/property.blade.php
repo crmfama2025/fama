@@ -486,56 +486,225 @@
             $('#makani-verification-result').html(`<div class="alert alert-${type} py-2 mb-0">${msg}</div>`);
         }
 
+        // function drawMakaniMap(res) {
+        //     clearMakaniMap();
+        //     const l = { lat: res.link.lat, lng: res.link.lng };
+
+        //     makaniOverlays.push(
+        //         new google.maps.Marker({ position: l, map: makaniMap, title: 'Link location' })
+        //     );
+
+        //     makaniMap.setCenter(l);
+        //     makaniMap.setZoom(17);
+        // }
+      
+
+        // function runMakaniCheck() {
+        //     const digits = $('#makani_verify_number').val().replace(/\D/g, '');
+        //     const link   = $('#makani_location_link').val().trim();
+        //     const $btn   = $('#makaniSubmitBtn');
+
+        //     $btn.prop('disabled', true);
+        //     if (digits.length !== 10 || !link) return;
+
+        //     const reqId = ++makaniReq;
+        //     showMakaniResult('Checking location...', 'info');
+
+        //     $.ajax({
+        //         url: "{{ route('property.makani.locate') }}",
+        //         type: 'POST',
+        //         data: { _token: $('meta[name="csrf-token"]').attr('content'), makani_number: digits, location_link: link },
+        //         success: function (res) {
+        //             if (reqId !== makaniReq) return;          // ignore stale responses
+        //             drawMakaniMap(res);
+
+        //             if (res.within) {
+        //                 showMakaniResult(
+        //                     `Makani number verified successfully. Location is within 100 metres.`,
+        //                     'success'
+        //                 );
+        //                 $btn.prop('disabled', false);
+        //             } else {
+        //                 showMakaniResult('This location is not inside Dubai.', 'danger');
+        //             }
+        //         },
+        //         error: function (xhr) {
+        //             if (reqId !== makaniReq) return;
+        //             clearMakaniMap();
+        //             const errs = xhr.responseJSON?.errors;
+        //             const msg = errs ? Object.values(errs).flat().join('<br>') : (xhr.responseJSON?.message || 'Something went wrong.');
+        //             showMakaniResult(msg, 'danger');
+        //         }
+        //     });
+        // }
         function drawMakaniMap(res) {
             clearMakaniMap();
-            const l = { lat: res.link.lat, lng: res.link.lng };
+
+            // Makani coordinates
+            const makaniLocation = {
+                lat: parseFloat(res.makani.lat),
+                lng: parseFloat(res.makani.lng)
+            };
+
+            // Google Maps coordinates
+            const googleLocation = {
+                lat: parseFloat(res.link.lat),
+                lng: parseFloat(res.link.lng)
+            };
+
+            const distance = Number(res.distance);
+            const color = distance <= 100 ? '#28a745' : '#dc3545';
+
+            // 1. Makani location marker
+            const makaniMarker = new google.maps.Marker({
+                position: makaniLocation,
+                map: makaniMap,
+                label: 'M',
+                title: 'Makani Location'
+            });
+
+            // 2. Google Maps location marker
+            const googleMarker = new google.maps.Marker({
+                position: googleLocation,
+                map: makaniMap,
+                label: 'G',
+                title: 'Google Maps Location'
+            });
+
+            // 3. Line connecting both locations
+            const connectingLine = new google.maps.Polyline({
+                path: [makaniLocation, googleLocation],
+                map: makaniMap,
+                strokeColor: color,
+                strokeOpacity: 1,
+                strokeWeight: 3
+            });
+
+            // 4. 100-metre circle around Makani location
+            const radiusCircle = new google.maps.Circle({
+                center: makaniLocation,
+                radius: 100,
+                map: makaniMap,
+                strokeColor: '#28a745',
+                strokeOpacity: 0.8,
+                strokeWeight: 2,
+                fillColor: '#28a745',
+                fillOpacity: 0.10
+            });
 
             makaniOverlays.push(
-                new google.maps.Marker({ position: l, map: makaniMap, title: 'Link location' })
+                makaniMarker,
+                googleMarker,
+                connectingLine,
+                radiusCircle
             );
 
-            makaniMap.setCenter(l);
-            makaniMap.setZoom(17);
-        }
+            // Display both markers in the map
+            const bounds = new google.maps.LatLngBounds();
 
+            bounds.extend(makaniLocation);
+            bounds.extend(googleLocation);
+
+            makaniMap.fitBounds(bounds, 60);
+
+            google.maps.event.addListenerOnce(makaniMap, 'idle', function () {
+                if (makaniMap.getZoom() > 19) {
+                    makaniMap.setZoom(19);
+                }
+            });
+        }
         function runMakaniCheck() {
+
             const digits = $('#makani_verify_number').val().replace(/\D/g, '');
-            const link   = $('#makani_location_link').val().trim();
-            const $btn   = $('#makaniSubmitBtn');
+            const link = $('#makani_location_link').val().trim();
+            const $btn = $('#makaniSubmitBtn');
+
+            // Invalidate any previous request, even when inputs are now invalid
+            const reqId = ++makaniReq;
 
             $btn.prop('disabled', true);
-            if (digits.length !== 10 || !link) return;
 
-            const reqId = ++makaniReq;
-            showMakaniResult('Checking location...', 'info');
+            if (digits.length !== 10 || !link) {
+                clearMakaniMap();
+                $('#makani-verification-result').empty();
+                return;
+            }
+
+            showMakaniResult('Checking Makani and Google Maps locations...', 'info');
 
             $.ajax({
                 url: "{{ route('property.makani.locate') }}",
                 type: 'POST',
-                data: { _token: $('meta[name="csrf-token"]').attr('content'), makani_number: digits, location_link: link },
+                dataType: 'json',
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    makani_number: digits,
+                    location_link: link
+                },
+
                 success: function (res) {
-                    if (reqId !== makaniReq) return;          // ignore stale responses
+
+                    if (reqId !== makaniReq) return;
+
+                    if (
+                        !res.makani ||
+                        !res.link ||
+                        res.makani.lat == null ||
+                        res.makani.lng == null ||
+                        res.link.lat == null ||
+                        res.link.lng == null ||
+                        res.distance == null
+                    ) {
+                        clearMakaniMap();
+                        showMakaniResult('Could not retrieve both location coordinates.', 'danger');
+                        $btn.prop('disabled', true);
+                        return;
+                    }
+
+                    const distance = Number(res.distance);
+
+                    // Display both locations on the map
                     drawMakaniMap(res);
 
-                    if (res.within) {
+                    if (distance <= 100) {
+
                         showMakaniResult(
-                            `Location found: ${esc(res.address)}<br>The Makani number cannot be auto-verified, so it will be saved as <b>Pending</b>.`,
-                            'warning'
+                            `Verified successfully! Both locations are within 100 metres. Distance: ${distance} metres.`,
+                            'success'
                         );
+
                         $btn.prop('disabled', false);
+
                     } else {
-                        showMakaniResult('This location is not inside Dubai.', 'danger');
+
+                        showMakaniResult(
+                            `Location mismatch! Makani and Google Maps locations are ${distance} metres apart. Maximum allowed distance is 100 metres.`,
+                            'danger'
+                        );
+
+                        $btn.prop('disabled', true);
                     }
                 },
+
                 error: function (xhr) {
+
                     if (reqId !== makaniReq) return;
+
                     clearMakaniMap();
+
                     const errs = xhr.responseJSON?.errors;
-                    const msg = errs ? Object.values(errs).flat().join('<br>') : (xhr.responseJSON?.message || 'Something went wrong.');
+
+                    const msg = errs
+                        ? Object.values(errs).flat().join('<br>')
+                        : (xhr.responseJSON?.message || 'Something went wrong.');
+
                     showMakaniResult(msg, 'danger');
+
+                    $btn.prop('disabled', true);
                 }
             });
         }
+
 
         // format "12345 67890" and trigger the check (debounced)
         $('#makani_verify_number').on('input', function () {

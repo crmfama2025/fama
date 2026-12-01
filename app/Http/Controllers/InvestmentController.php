@@ -158,10 +158,9 @@ class InvestmentController extends Controller
             'payment_remarks'    => $request->reinvest_remarks ?: null,
         ]);
 
-        // B. child investment: all parents
         $investment->update([
             'reinvestment_or_not'   => 1,
-            'parent_investment_id'  => $parentIds->all(),   // old column keeps the first parent
+            'parent_investment_id'  => $parentIds->all(),
         ]);
 
         // C. each parent: flagged once per reinvest
