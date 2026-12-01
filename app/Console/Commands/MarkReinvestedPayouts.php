@@ -152,7 +152,7 @@ class MarkReinvestedPayouts extends Command
 
         $payouts = DB::table('investor_payouts')
             ->where('investment_id', $old[0]->id)
-            ->where('payout_type', 1)
+            ->where('payout_type', 6)
             ->where('original_profit_date', $date)
             ->where('payout_amount', $amount)
             ->whereNull('deleted_at')
@@ -182,7 +182,7 @@ class MarkReinvestedPayouts extends Command
         $payout = DB::table('investor_payouts')
             ->where('id', $row['payoutId'])
             ->where('investment_id', $row['oldId'])
-            ->where('payout_type', 1)
+            ->where('payout_type', 6)
             ->where('original_profit_date', $row['date'])
             ->where('payout_amount', $row['amount'])
             ->whereNull('deleted_at')->lockForUpdate()->first();
