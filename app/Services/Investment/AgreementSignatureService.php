@@ -71,13 +71,19 @@ class AgreementSignatureService
             'uniqueId' => $contract->sign_token,
             'docId' => $docIdHash,
         ];
-        $signLink = route('legal_template.investorContractView', $routeParams);
-        // $signLink_whatsap = str_replace('https://famacrm.cloud/', '', $signLink);
-        $signLink_whatsap = ltrim(route('legal_template.investorContractView', $routeParams, false), '/');;
+
+        $prefix = trim(config('services.whatchimp.link_prefix'), '/');
+        $path   = ltrim(route('legal_template.investorContractView', $routeParams, false), '/');
+
+        $signLink_whatsap = $prefix ? $prefix . '/' . $path : $path;
+
+        // $signLink = route('legal_template.investorContractView', $routeParams);
+        // // $signLink_whatsap = str_replace('https://famacrm.cloud/', '', $signLink);
+        // $signLink_whatsap = ltrim(route('legal_template.investorContractView', $routeParams, false), '/');
 
         $channel === 'whatsapp'
             ? $this->sendViaWhatsApp($contract, $signerRole, $signLink_whatsap, $isResign)
-            : $this->sendViaEmail($contract, $signerRole, $signLink);
+            : $this->sendViaEmail($contract, $signerRole, $signLink_whatsap);
         // if ($signerRole === 'investor') {
         //     $this->sendOwnerNotification($contract);
         // }
