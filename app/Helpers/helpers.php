@@ -2095,6 +2095,10 @@ if (!function_exists('getBankListByRegion')) {
                     'name' => 'Safwa Islamic Bank',
                     'arabic' => 'بنك صفوة الإسلامي',
                 ],
+                [
+                    'name' => 'COMMERCIAL BANK OF QATAR',
+                    'arabic' => 'البنك التجاري القطري',
+                ],
             ],
         ];
 
