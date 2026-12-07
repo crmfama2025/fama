@@ -287,15 +287,14 @@ class InvestmentContractDocumentService
                                 <i class="fas fa-file-pdf"></i>
                             </a>
                         ';
-                    } else {
-                        $action .= '<button type="button"
+                    }
+                    $action .= '<button type="button"
                                     class="btn btn-sm btn-primary m-1 send-signed-pdf-btn"
                                     data-contract-id="' . $row->id . '"
                                     data-url="' . route('agreements.sendpdf', ['contract' => $row->id]) . '"
                                     title="Send Signed PDF">
                                 <i class="fas fa-file-export"></i>
                                 </button>';
-                    }
                 }
 
 
