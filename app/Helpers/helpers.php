@@ -2099,6 +2099,10 @@ if (!function_exists('getBankListByRegion')) {
                     'name' => 'COMMERCIAL BANK OF QATAR',
                     'arabic' => 'البنك التجاري القطري',
                 ],
+                [
+                    'name' => 'Qatar National Bank',
+                    'arabic' => 'بنك قطر الوطني',
+                ],
             ],
         ];
 
