@@ -169,6 +169,8 @@ class ContractController extends Controller
                 'contractId' => $request->contractId ?? null,
                 'startDate' => dateFormatChange($request->startDate, 'Y-m-d') ?? null,
                 'endDate' => dateFormatChange($request->endDate, 'Y-m-d') ?? null,
+                'uploadStatus' => $request->uploadStatus ?? null,   // new
+                'signStatus'   => $request->signStatus ?? null,
             ];
             return $this->contractService->getDataTable($filters);
         }
@@ -241,7 +243,7 @@ class ContractController extends Controller
         //     'status' => request()->input('status'),
         // ];
 
-        return Excel::download(new ContractExport($search, request()->only(['companyId', 'contractId', 'startDate', 'endDate', 'status'])), 'contracts.xlsx');
+        return Excel::download(new ContractExport($search, request()->only(['companyId', 'contractId', 'startDate', 'endDate', 'status', 'uploadStatus', 'signStatus'])), 'contracts.xlsx');
     }
 
     public function deleteUnitDetail($id)

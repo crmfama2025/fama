@@ -57,7 +57,7 @@
                                     <div class="row align-items-end">
 
                                         {{-- Company --}}
-                                        <div class="col-lg-3 col-md-4">
+                                        <div class="col-lg-2 col-md-3">
                                             <label for="companySelect">Select Company </label>
 
                                             <select class="form-control select2" id="companySelect" name="company_id">
@@ -107,11 +107,28 @@
                                         </div> --}}
 
                                         {{-- Project --}}
-                                        <div class="col-lg-3 col-md-4">
+                                        <div class="col-lg-2 col-md-3">
                                             <label for="projectSelect">Select Project </label>
 
                                             <select class="form-control select2" id="projectSelect" name="contract_id">
                                                 <option value="">All Projects</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-lg-2 col-md-3">
+                                            <label for="uploadFilter">Vendor Contract</label>
+                                            <select class="form-control" id="uploadFilter">
+                                                <option value="">All</option>
+                                                <option value="uploaded">Uploaded</option>
+                                                <option value="pending">Pending (Not Uploaded)</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-lg-2 col-md-2">
+                                            <label for="signFilter">Signed Status</label>
+                                            <select class="form-control" id="signFilter">
+                                                <option value="">All</option>
+                                                <option value="signed">Signed</option>
+                                                <option value="not_signed">Not Signed</option>
                                             </select>
                                         </div>
 
@@ -535,6 +552,8 @@
                         d.startDate = $('#date_From').val();
                         d.endDate = $('#date_To').val();
                         d.status = statusFilter;
+                        d.uploadStatus = $('#uploadFilter').val();
+                        d.signStatus   = $('#signFilter').val();
                     },
 
                 },
@@ -665,7 +684,9 @@
                             contractId: $('#projectSelect').val() || '',
                             startDate: $('#date_From').val() || '',
                             endDate: $('#date_To').val() || '',
-                            status: statusFilter // <-- send status
+                            status: statusFilter,
+                            uploadStatus: $('#uploadFilter').val() || '',
+                            signStatus: $('#signFilter').val() || ''
                         });
 
                         window.location.href = "{{ route('contract.export') }}?" + params
@@ -1178,6 +1199,8 @@
             $('#companySelect').val('').trigger('change');
             $('#projectSelect').html('<option value="">All Projects</option>');
             $('input[name="agreementFilter"][value="all"]').prop('checked', true);
+            $('#uploadFilter').val('');
+            $('#signFilter').val('');
             table.ajax.reload();
         });
     </script>

@@ -280,4 +280,28 @@ class Contract extends Model
     {
         return $this->belongsTo(User::class, 'added_by');
     }
+    public function scopeVendorUpload($query, $value)
+    {
+        if ($value === 'uploaded') {
+            return $query->where('contracts.is_vendor_contract_uploaded', 1);
+        }
+        if ($value === 'pending') {
+            return $query->where(function ($q) {
+                $q->where('contracts.is_vendor_contract_uploaded', 0)
+                    ->orWhereNull('contracts.is_vendor_contract_uploaded');
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSignedStatus($query, $value)
+    {
+        if ($value === 'signed') {
+            return $query->whereNotNull('contracts.signed_at');
+        }
+        if ($value === 'not_signed') {
+            return $query->whereNull('contracts.signed_at');
+        }
+        return $query;
+    }
 }
