@@ -190,13 +190,13 @@ class InvestmentContractService
         //     $guardian = "in his capacity as a Legal guardian of the minor beneficial
         //         owner  {$guardian_name},
         //         resident of {$guardian_address},
-        //         having Emirates ID no. {$eid_number}";
+        //         having Emirates ID/Investor's ID no. {$eid_number}";
 
         //     $guardian_ar = " والوصي القانوني على المالك المستفيد القاصر هي {$guardian_name_arabic} المقيمة في {$guardian_address_ar}
         //         والذي يحمل بطاقة الهوية الإماراتية رقم <span class=\"ltr-number\">{$eid_number}</span>";
         // }
         // $investorParagraph = "{$investorData->investor_prefix} {$investorData->investor_name} resident of {$investorData->state}, {$investorData->countryOfResidence->nationality_name},
-        // having Emirates ID no. {$investorData->id_number} {$guardian}";
+        // having Emirates ID/Investor's ID no. {$investorData->id_number} {$guardian}";
         // $investorParagraph_ar = "{$investorData->investor_prefix_arabic} {$investorData->investor_name_arabic} المقيم في {$investorData->state_arabic}, {$investorData->countryOfResidence->nationality_arabic_name} ،
         //  ويحمل هوية المستثمر رقم. <span class=\"ltr-number\">{$investorData->id_number}</span>{$guardian_ar}";
 
@@ -1173,7 +1173,7 @@ class InvestmentContractService
         //         والذي نحمل بطاقة الهوية الإماراتية رقم <span class=\"ltr-number\">{$eid_number}</span>";
         // }
         // $investorParagraph = "{$investorData->investor_prefix} {$investorData->investor_name} resident of {$investorData->state}, {$investorData->countryOfResidence->nationality_name},
-        // having Emirates ID no. {$investorData->id_number} {$guardian}";
+        // having Emirates ID/Investor's ID no. {$investorData->id_number} {$guardian}";
         // $investorParagraph_ar = "{$investorData->investor_prefix_arabic} {$investorData->investor_name_arabic} المقيم في {$investorData->state_arabic}, {$investorData->countryOfResidence->nationality_arabic_name} ،
         //  ويحمل هوية المستثمر رقم. <span class=\"ltr-number\">{$investorData->id_number}</span>{$guardian_ar}";
 
@@ -2734,13 +2734,13 @@ class InvestmentContractService
             $guardian = "in his capacity as a Legal guardian of the minor beneficial
                 owner  {$guardian_name},
                 resident of {$guardian_address},
-                having Emirates ID no. {$eid_number}";
+                having Emirates ID/Investor's ID no. {$eid_number}";
 
             $guardian_ar = " والوصي القانوني على المالك المستفيد القاصر هي {$guardian_name_arabic} المقيمة في {$guardian_address_ar}
                 والذي نحمل بطاقة الهوية الإماراتية رقم <span class=\"ltr-number\">{$eid_number}</span>";
         }
         $investorParagraph = "{$investor->investor_prefix}. {$investor->investor_name} resident of {$investor->state}, {$investor->countryOfResidence?->nationality_name},
-        having Emirates ID no. {$investor->id_number} {$guardian}";
+        having Emirates ID/Investor's ID no. {$investor->id_number} {$guardian}";
         $investorParagraph_ar = "{$investor->investor_prefix_arabic}. {$investor->investor_name_arabic} المقيم في {$investor->state_arabic}, {$investor->countryOfResidence?->nationality_arabic_name} ،
          ويحمل هوية المستثمر رقم. <span class=\"ltr-number\">{$investor->id_number}</span>{$guardian_ar}";
 

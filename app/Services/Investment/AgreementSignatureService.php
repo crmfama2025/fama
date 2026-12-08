@@ -67,15 +67,23 @@ class AgreementSignatureService
         }
 
         $docIdHash = substr(md5($contract->id), 0, 8);
-        $signLink = route('legal_template.investorContractView', [
+        $routeParams = [
             'uniqueId' => $contract->sign_token,
             'docId' => $docIdHash,
-        ]);
-        $signLink_whatsap = str_replace('https://famacrm.cloud/', '', $signLink);
+        ];
+
+        $prefix = trim(config('services.whatchimp.link_prefix'), '/');
+        $path   = ltrim(route('legal_template.investorContractView', $routeParams, false), '/');
+
+        $signLink_whatsap = $prefix ? $prefix . '/' . $path : $path;
+
+        // $signLink = route('legal_template.investorContractView', $routeParams);
+        // // $signLink_whatsap = str_replace('https://famacrm.cloud/', '', $signLink);
+        // $signLink_whatsap = ltrim(route('legal_template.investorContractView', $routeParams, false), '/');
 
         $channel === 'whatsapp'
             ? $this->sendViaWhatsApp($contract, $signerRole, $signLink_whatsap, $isResign)
-            : $this->sendViaEmail($contract, $signerRole, $signLink);
+            : $this->sendViaEmail($contract, $signerRole, $signLink_whatsap);
         // if ($signerRole === 'investor') {
         //     $this->sendOwnerNotification($contract);
         // }
@@ -310,38 +318,53 @@ logEvent
             'document_name_ar' => document_name_ar($contract->agreementType->short_code) ?? 'Document',
         ];
 
-        if ($isResign) {
-            $templateId = '455728';
-        } else {
-            $templateId = '407226';
-        }
+        // if ($isResign) {
+        //     $templateName = 'investor_signature_mismatch_template_enar_both';
+        //     $templateId = '455728';
+        // } else {
+        //     $templateName = 'investor_signature_template_enar_both';
+        //     $templateId = '407226';
+        // }
 
-        // -d "templateVariable-investorName-1=investor_name" \
-        // -d "templateVariable-documentName-2=document_name" \
-        // -d "templateVariable-investorName-3=investor_name_ar" \
-        // -d "templateVariable-documentName-4=document_name_ar" \
-        $payload = [
-            'apiToken' => env('WHATCHIMP_API_KEY'),
-            'phone_number_id' => env('WHATSAPP_NUMBER_ID'),
-            'template_id' => $templateId,
-            'phone_number' => $recipient,
-            // Whatchimp variable syntax: templateVariable-<name>-1
-            'templateVariable-investorName-1' => $variables['investor_name'],
-            'templateVariable-documentName-2' => $variables['document_name'],
-            'templateVariable-investorName-3' => $variables['investor_name_ar'],
-            'templateVariable-documentName-4' => $variables['document_name_ar'],
-            'templateVariable-documentLink-5' => $signLink,
-        ];
-        $response = $this->whatsApp->sendTemplateById($payload);
+        // // -d "templateVariable-investorName-1=investor_name" \
+        // // -d "templateVariable-documentName-2=document_name" \
+        // // -d "templateVariable-investorName-3=investor_name_ar" \
+        // // -d "templateVariable-documentName-4=document_name_ar" \
+        // $payload = [
+        //     'apiToken' => env('WHATCHIMP_API_KEY'),
+        //     'phone_number_id' => env('WHATSAPP_NUMBER_ID'),
+        //     // 'template_id' => $templateId,
+        //     'template_name' => $templateName,
+        //     'phone_number' => $recipient,
+        //     // Whatchimp variable syntax: templateVariable-<name>-1
+        //     'variable1' => $variables['investor_name'],
+        //     'Variable2' => $variables['document_name'],
+        //     'Variable3' => $variables['investor_name_ar'],
+        //     'Variable4' => $variables['document_name_ar'],
+        //     'Variable5' => $signLink,
+        // ];
+        // $response = $this->whatsApp->sendTemplateById($payload);
+        $templateName = $isResign
+            ? 'investor_signature_mismatch_template_enar_both'
+            : 'investor_signature_template_enar_both';
 
-        $status = isset($response['status']) && $response['status'] == '1' ? 1 : 0;
+        $payload = $this->whatsApp->buildPayload($recipient, $templateName, [
+            'investorName'   => $variables['investor_name'],
+            'documentName'   => $variables['document_name'],
+            'investorNameAr' => $variables['investor_name_ar'],
+            'documentNameAr' => $variables['document_name_ar'],
+            'signLink'       => $signLink,
+        ]);
+
+        $response = $this->whatsApp->send($payload);
+        $status   = (string) ($response['status'] ?? '') === '1' ? 1 : 0;
 
         WhatsappMessage::create([
             'investor_id' => $contract->investor_id,
             'phone'       => $recipient,
-            'template_id' => $templateId,
+            'template_id' => $templateName,
             'variables'   => json_encode($variables),
-            'payload'     => json_encode($payload),
+            'payload'     => json_encode($this->whatsApp->sanitizePayload($payload)),
             'response'    => json_encode($response),
             'status'      => $status,
         ]);

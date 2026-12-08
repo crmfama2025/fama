@@ -37,7 +37,11 @@ return [
     ],
 
     'whatchimp' => [
+        'base_url'        => env('WHATCHIMP_BASE_URL', 'https://app.whatchimp.com'),
         'api_key' => env('WHATCHIMP_API_KEY'),
+        'phone_number_id' => env('WHATSAPP_NUMBER_ID'),
+        'ca_bundle'       => env('WHATCHIMP_CA_BUNDLE'),
+        'link_prefix' => env('WHATSAPP_LINK_PREFIX', ''),
     ],
     'brevo' => [
         'api_key' => env('BREVO_API_KEY'),
