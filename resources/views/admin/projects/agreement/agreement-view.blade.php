@@ -11,6 +11,7 @@
         } else {
             $business_type = 'B2C';
         }
+        $contract_type = $agreement->contract_business_type();
 
     @endphp
     {{-- {{ dd($agreement) }} --}}
@@ -99,7 +100,7 @@
                                     <span class="float-xl-right">
 
                                         <h5 class="font-weight-bold text-success mb-2">Tenant Details -
-                                            <span class="text-danger">{{ $business_type }}</span>
+                                            <span class="text-danger">{{ $contract_type }}</span>
                                         </h5>
                                         <address>
                                             @if ($agreement->tenant && $agreement->tenant->tenant_type === 1)
