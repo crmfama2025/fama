@@ -336,7 +336,9 @@ class ContractRepository
             $query->Where('contract_details.end_date', '<=', $filters['endDate']);
         }
         $query->vendorUpload($filters['uploadStatus'] ?? null)
-            ->signedStatus($filters['signStatus'] ?? null);
+            ->signedStatus($filters['signStatus'] ?? null)
+            ->agreementStatus($filters['agreementStatus'] ?? null);
+
 
         return $query;
     }

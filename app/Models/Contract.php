@@ -30,6 +30,7 @@ class Contract extends Model
         'locality_id',
         'property_id',
         'is_vendor_contract_uploaded',
+        'is_rdc',
         'is_scope_generated',
         'contract_status',
         'is_aknowledgement_uploaded',
@@ -303,5 +304,29 @@ class Contract extends Model
             return $query->whereNull('contracts.signed_at');
         }
         return $query;
+    }
+    public function scopeAgreementStatus($query, $value)
+    {
+        if (!in_array($value, ['added', 'not_added'])) {
+            return $query;
+        }
+
+
+        $query->where(function ($q) {
+            $q->where('contracts.is_vendor_contract_uploaded', 1)
+                ->orWhere(function ($q2) {
+                    $q2->where('contracts.is_vendor_contract_uploaded', 0)
+                        ->where('contracts.is_rdc', 1);
+                });
+        });
+
+        if ($value === 'added') {
+            return $query->where('contracts.is_agreement_added', 1);
+        }
+
+        return $query->where(function ($q) {
+            $q->where('contracts.is_agreement_added', 0)
+                ->orWhereNull('contracts.is_agreement_added');
+        });
     }
 }

@@ -143,6 +143,13 @@
                             <div class="modal-body">
                                 <div class="card-body">
                                     <small class="text-danger">* Max File size 10MB</small>
+                                    <div class="form-group row">
+                                        <div class="icheck-primary">
+                                            <input type="checkbox" id="is_rdc" name="is_rdc" value="1"
+                                                {{ $contract->is_rdc ? 'checked' : '' }}>
+                                            <label for="is_rdc">RDC </label>
+                                        </div>
+                                    </div>
                                     @foreach ($documentTypes as $key => $documentType)
                                         {{-- @if (($documentType->id == 3 || $documentType->id == 2) && !$contract->is_acknowledgement_released)
                                             @continue
