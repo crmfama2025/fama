@@ -157,7 +157,8 @@ class ReceivablesClearingController extends Controller
             'company_id'  => $request->company_id ?? null,
         ];
         // dd($filters);
-        return Excel::download(new \App\Exports\receivableReportExport($filters), 'clearedReceivables.xlsx');
+        // return Excel::download(new \App\Exports\receivableReportExport($filters), 'clearedReceivables.xlsx');
+        return $this->tenantChequeService->exportReceivables($filters);
     }
 
     public function getTenantPendingReceivables(Request $request)
