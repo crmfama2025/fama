@@ -48,14 +48,14 @@
                 ]
             });
         });
-        function toggleRdc() {
-            const isRdc = $('#is_rdc').is(':checked');
-            $('#ContractUploadForm input[type="file"]').each(function () {
-                $(this).prop('required', !isRdc);
-            });
-        }
+        // function toggleRdc() {
+        //     const isRdc = $('#is_rdc').is(':checked');
+        //     $('#ContractUploadForm input[type="file"]').each(function () {
+        //         $(this).prop('required', !isRdc);
+        //     });
+        // }
 
-        $('#is_rdc').on('change', toggleRdc);
-        $('#modal-upload').on('shown.bs.modal', toggleRdc);
+        // $('#is_rdc').on('change', toggleRdc);
+        // $('#modal-upload').on('shown.bs.modal', toggleRdc);
     });
 </script>
