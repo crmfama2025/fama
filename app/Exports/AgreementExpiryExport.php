@@ -246,11 +246,12 @@ class AgreementExpiryExport implements FromCollection, WithHeadings
                 $agreement->contract_type,
 
                 'Business Type' =>
-                $agreement->business_type == 1
-                    ? 'B2B'
-                    : ($agreement->business_type == 2
-                        ? 'B2C'
-                        : ''),
+                // $agreement->business_type == 1
+                //     ? 'B2B'
+                //     : ($agreement->business_type == 2
+                //         ? 'B2C'
+                //         : ''),
+                $agreement->contract_business_type() ?? '',
 
                 'Start Date' =>
                 $agreement->start_date,
