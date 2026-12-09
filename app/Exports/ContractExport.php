@@ -57,7 +57,8 @@ class ContractExport implements FromCollection, WithHeadings, WithColumnFormatti
             $query->where('contracts.contract_status', $filters['status']);
         }
         $query->vendorUpload($filters['uploadStatus'] ?? null)
-            ->signedStatus($filters['signStatus'] ?? null);
+            ->signedStatus($filters['signStatus'] ?? null)
+            ->agreementStatus($filters['agreementStatus'] ?? null);
 
         return $query->get()
             ->map(function ($contract) {

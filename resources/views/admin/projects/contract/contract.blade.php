@@ -131,6 +131,14 @@
                                                 <option value="not_signed">Not Signed</option>
                                             </select>
                                         </div>
+                                        <div class="col-lg-2 col-md-4 mt-4">
+                                            <label for="agreementFilter">Agreement</label>
+                                            <select class="form-control" id="agreementFilter">
+                                                <option value="">All</option>
+                                                <option value="added">Added</option>
+                                                <option value="not_added">Not Added</option>
+                                            </select>
+                                        </div>
 
                                         {{-- Search --}}
                                         <div class="mt-3 col-lg-3 col-md-4 ml-auto">
@@ -554,6 +562,7 @@
                         d.status = statusFilter;
                         d.uploadStatus = $('#uploadFilter').val();
                         d.signStatus   = $('#signFilter').val();
+                        d.agreementStatus = $('#agreementFilter').val();
                     },
 
                 },
@@ -686,7 +695,8 @@
                             endDate: $('#date_To').val() || '',
                             status: statusFilter,
                             uploadStatus: $('#uploadFilter').val() || '',
-                            signStatus: $('#signFilter').val() || ''
+                            signStatus: $('#signFilter').val() || '',
+                            agreementStatus: $('#agreementFilter').val() || ''
                         });
 
                         window.location.href = "{{ route('contract.export') }}?" + params
@@ -1201,6 +1211,7 @@
             $('input[name="agreementFilter"][value="all"]').prop('checked', true);
             $('#uploadFilter').val('');
             $('#signFilter').val('');
+            $('#agreementFilter').val('');
             table.ajax.reload();
         });
     </script>

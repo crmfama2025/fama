@@ -171,6 +171,7 @@ class ContractController extends Controller
                 'endDate' => dateFormatChange($request->endDate, 'Y-m-d') ?? null,
                 'uploadStatus' => $request->uploadStatus ?? null,   // new
                 'signStatus'   => $request->signStatus ?? null,
+                'agreementStatus' => $request->agreementStatus ?? null,
             ];
             return $this->contractService->getDataTable($filters);
         }
@@ -224,6 +225,8 @@ class ContractController extends Controller
             $this->documentService->uploadDocuments($request->all());
             // dd('success');
             // Continue saving documents...
+            $contract = Contract::findOrFail($request->contract_id);
+            $contract->update(['is_rdc' => $request->boolean('is_rdc') ? 1 : 0]);
             return response()->json(['success' => true, 'message' => 'Documents uploaded successfully.'], 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             // dd($e->errors());
@@ -243,7 +246,7 @@ class ContractController extends Controller
         //     'status' => request()->input('status'),
         // ];
 
-        return Excel::download(new ContractExport($search, request()->only(['companyId', 'contractId', 'startDate', 'endDate', 'status', 'uploadStatus', 'signStatus'])), 'contracts.xlsx');
+        return Excel::download(new ContractExport($search, request()->only(['companyId', 'contractId', 'startDate', 'endDate', 'status', 'uploadStatus', 'signStatus', 'agreementStatus'])), 'contracts.xlsx');
     }
 
     public function deleteUnitDetail($id)

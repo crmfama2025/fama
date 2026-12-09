@@ -37,6 +37,7 @@ class DocumentService
         // dd($data);
         $contractStatus = null;
         $contractId = $data['contract_id'];
+        $isRdc = !empty($data['is_rdc']) ? 1 : 0;
         // print($contractId);
         $result = Arr::except($data, ['contract_id', '_token']);
 
@@ -45,12 +46,12 @@ class DocumentService
                 (isset($item['signed_contract']) && !empty($item['signed_contract']));
         }));
 
-        if (!$hasFile) {
-            // Throw an exception that can be caught in controller
+        if (!$hasFile && !$isRdc) {
             throw ValidationException::withMessages([
                 'file' => 'At least one file must be uploaded.'
             ]);
         }
+        $this->contractRepo->update($contractId, ['is_rdc' => $isRdc]);
 
         // dd($result);
         foreach ($result as $key => $value) {
