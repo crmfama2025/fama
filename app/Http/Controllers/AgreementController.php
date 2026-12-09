@@ -119,10 +119,14 @@ class AgreementController extends Controller
     public function exportAgreement(Request $request, Agreement $agreement)
     {
         $search = $request->input('search');
-        $filters = auth()->user()->company_id ? [
-            'companyId'  => $request->input('companyId'),
-            'contractId' => $request->input('contractId'),
-        ] : null;
+        // $filters = auth()->user()->company_id ? [
+        //     'companyId'  => $request->input('companyId'),
+        //     'contractId' => $request->input('contractId'),
+        // ] : null;
+        $filters = [
+        'companyId'  => $request->input('companyId'),
+        'contractId' => $request->input('contractId'),
+    ];
 
         return Excel::download(new AgreementExport($search, $filters), 'agreements.xlsx');
     }

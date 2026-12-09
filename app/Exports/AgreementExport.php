@@ -12,12 +12,14 @@ class AgreementExport implements FromCollection, WithHeadings
      * @return \Illuminate\Support\Collection
      */
 
+  protected $search;
+    protected $filters;
 
-
-    public function __construct(
-        protected $search = null,
-        protected $filter = null,
-    ) {}
+    public function __construct($search = null, array $filters = null)
+    {
+        $this->search = $search;
+        $this->filters = $filters;
+    }
 
     public function collection()
     {
@@ -90,20 +92,20 @@ class AgreementExport implements FromCollection, WithHeadings
                     ->orWhereRaw("CAST(agreements.id AS CHAR) LIKE ?", ["%{$search}%"]);
             });
         }
-        // dd($this->filter);
+        // dd($this->filters);
         // if ($this->filter) {
         //     $query->where('agreements.id', $this->filter);
         // }
         if (
-            !empty($this->filter['companyId']) || !empty($this->filter['contractId'])
+            !empty($this->filters['companyId']) || !empty($this->filters['contractId'])
         ) {
-            // dd($this->filter);
+            // dd($this->filters);
             $query->where(function ($q) {
-                if (!empty($this->filter['companyId'])) {
-                    $q->where('agreements.company_id', $this->filter['companyId']);
+                if (!empty($this->filters['companyId'])) {
+                    $q->where('agreements.company_id', $this->filters['companyId']);
                 }
-                if (!empty($this->filter['contractId'])) {
-                    $q->where('agreements.contract_id', $this->filter['contractId']);
+                if (!empty($this->filters['contractId'])) {
+                    $q->where('agreements.contract_id', $this->filters['contractId']);
                 }
             });
         }
@@ -125,7 +127,7 @@ class AgreementExport implements FromCollection, WithHeadings
                     'Project ID' => "P - " . $agreement->contract->project_number,
                     'Agreemant CODE' => $agreement->agreement_code,
                     'Contract Type' => $agreement->contract->contract_type->contract_type,
-                    'Business Type' => $agreement->contract->contract_unit->business_type(),
+                    'Business Type' => $agreement->contract_business_type(),
 
                     'Start Date'  => $agreement->start_date,
                     'End Date'  => $agreement->end_date,
