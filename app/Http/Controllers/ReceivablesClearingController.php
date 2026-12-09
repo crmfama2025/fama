@@ -124,10 +124,12 @@ class ReceivablesClearingController extends Controller
     }
     public function receivableReport()
     {
-        return view('admin.finance.tenant-cheque-clearing-report');
+         $companies = $this->companyService->getWithIndustry('finance', 'receivable_cheque_clearing');
+        return view('admin.finance.tenant-cheque-clearing-report', compact('companies'));
     }
     public function receivableReportList(Request $request)
     {
+        // dd($request->all());
 
         if ($request->ajax()) {
             $filters = [
@@ -139,6 +141,7 @@ class ReceivablesClearingController extends Controller
                 'unit_id'     => $request->unit_id ?? null,
                 'mode_id' => $request->mode_id ?? null,
             ];
+            // dd($filters);
 
             return $this->tenantChequeService->getReportDataTable($filters);
         }
@@ -151,6 +154,7 @@ class ReceivablesClearingController extends Controller
             'search'      => $request->search ?? null,
             'date_from'   => $request->date_from ?? null,
             'date_to'     => $request->date_to ?? null,
+            'company_id'  => $request->company_id ?? null,
         ];
         // dd($filters);
         return Excel::download(new \App\Exports\receivableReportExport($filters), 'clearedReceivables.xlsx');
