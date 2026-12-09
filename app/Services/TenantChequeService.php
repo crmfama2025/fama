@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantChequeService
 {
@@ -1392,4 +1394,142 @@ class TenantChequeService
 
         return $contract_unit_detail;
     }
+
+
+public function exportReceivables(array $filters = []): StreamedResponse
+{
+    $filename = 'receivables-' . now()->format('Y-m-d-His') . '.csv';
+
+    return response()->streamDownload(function () use ($filters) {
+
+        set_time_limit(0);
+
+        $output = fopen('php://output', 'wb');
+
+        if ($output === false) {
+            throw new RuntimeException('Unable to open CSV output stream.');
+        }
+
+        // UTF-8 BOM for Excel
+        fwrite($output, "\xEF\xBB\xBF");
+
+        // Headings
+        fputcsv($output, [
+            'Tenant Name',
+            'Tenant Email',
+            'Tenant Mobile',
+            'Project Number',
+            'Company Name',
+            'Contract Type',
+            'Business Type',
+            'Property',
+            'Area',
+            'Locality',
+            'Unit Number',
+            'Payment Date',
+            'Paid Date',
+            'Payment Amount',
+            'Paid Amount',
+            'Pending Amount',
+            'Payment Mode',
+            'Bank',
+            'Cheque Number',
+            'Status',
+            'Receivable Cleared By',
+            'Transaction Type'
+        ]);
+
+        // Get query without executing it
+        $query = $this->tenantChequeRepository->getReportQuery($filters);
+
+        $count = 0;
+
+        // Process records in batches of 1000
+        $query->chunkById(1000, function ($rows) use ($output, &$count) {
+
+            foreach ($rows as $row) {
+
+                $detail = $row->agreementPaymentDetail;
+                $agreement = $detail?->agreement;
+                $contract = $agreement?->contract;
+
+                // Company Name
+                $companyName = $row->company?->company_name
+                    ?? $row->paidCompany?->company_name
+                    ?? $agreement?->company?->company_name
+                    ?? $contract?->company?->company_name
+                    ?? '-';
+
+                // Cleared By
+                $paidBy = trim(
+                    ($row->paidBy?->first_name ?? '') . ' ' .
+                    ($row->paidBy?->last_name ?? '')
+                );
+
+                // Status
+                $status = match ((int) $detail?->is_payment_received) {
+                    0 => 'Pending',
+                    1 => 'Paid',
+                    2 => 'Partially Paid',
+                    default => '-',
+                };
+
+                // Transaction Type
+                $transactionType = match ((int) $row->transaction_type) {
+                    1 => 'Termination Receivable',
+                    2 => 'Termination Payback',
+                    3 => 'Run Away',
+                    default => 'Receivable',
+                };
+
+                fputcsv($output, [
+                    $agreement?->tenant?->tenant_name ?? '-',
+                    $agreement?->tenant?->tenant_email ?? '-',
+                    $agreement?->tenant?->tenant_mobile ?? '-',
+                    $contract?->project_number ?? '-',
+                    $companyName,
+                    $contract?->contract_type?->contract_type ?? '-',
+                    $contract?->contract_unit?->business_type() ?? '-',
+                    $contract?->property?->property_name ?? '-',
+                    $contract?->area?->area_name ?? '-',
+                    $contract?->locality?->locality_name ?? '-',
+                    $detail?->agreementUnit?->contractUnitDetail?->unit_number ?? '-',
+                    $detail?->payment_date
+                        ? Carbon::parse($detail->payment_date)->format('d-m-Y')
+                        : '-',
+                    $row->paid_date
+                        ? Carbon::parse($row->paid_date)->format('d-m-Y')
+                        : '-',
+                    $detail?->payment_amount ?? 0,
+                    $row->paid_amount ?? 0,
+                    $row->pending_amount ?? 0,
+                    $detail?->paymentMode?->payment_mode_name ?? '-',
+                    $detail?->bank?->bank_name ?? '-',
+                    $detail?->cheque_number ?? '-',
+                    $status,
+                    $paidBy ?: '-',
+                    $transactionType,
+                ]);
+
+                $count++;
+
+                // Flush every 500 records
+                if ($count % 500 === 0) {
+                    fflush($output);
+                    flush();
+                }
+            }
+
+        }, 'cleared_receivables.id', 'id');
+
+        fclose($output);
+
+    }, $filename, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Cache-Control' => 'no-store, no-cache',
+        'X-Accel-Buffering' => 'no',
+    ]);
+}
+
+
 }
