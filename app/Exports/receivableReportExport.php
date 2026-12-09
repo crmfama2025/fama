@@ -110,6 +110,13 @@ class receivableReportExport implements FromCollection, WithHeadings, ShouldAuto
                 Carbon::createFromFormat('d-m-Y', $filters['date_to'])->format('Y-m-d'),
             ]);
         }
+
+        // company filter
+        if (!empty($filters['company_id'])) {
+            $query->whereHas('agreementPaymentDetail.agreement.company', function ($q) use ($filters) {
+                $q->where('id', $filters['company_id']);
+            });
+        }
         $results = $query->get();
         // dd($results);
 

@@ -82,6 +82,21 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            <div class=" col-md-4">
+                                                <label for="companySelectAllocation">Company</label>
+                                                <select class="form-control select2" id="companySelectAllocation"
+                                                    name="company_id">
+                                                    <option value="">Select Company</option>
+                                                    @foreach ($companies as $company)
+                                                        @if (auth()->user()->hasAnyPermission(['finance.receivable_cheque_clearing'], $company->id))
+                                                            <option value="{{ $company->id }}">
+                                                                {{ $company->company_name }}
+                                                            </option>
+                                                        @endif
+                                                    @endforeach
+                                                </select>
+
+                                            </div>
                                             <div class="col-md-2">
                                                 <button type="button"
                                                     class="btn btn-info w-100 searchbtnchq">Search</button>
@@ -167,8 +182,9 @@
                 ajax: {
                     url: "{{ route('tenant.receivables.report.list') }}",
                     data: function(d) {
-                        let companyId = $('.companyFilter:checked').val() || 'all';
-                        if (companyId === 'all') companyId = null;
+                        // let companyId = $('.companyFilter:checked').val() || 'all';
+                        // if (companyId === 'all') companyId = null;
+                        let companyId = $('#companySelectAllocation').val() || null;
 
                         d.company_id = companyId;
                         d.date_from = $('#dateFrom input').val();
@@ -283,6 +299,11 @@
                                 type: 'hidden',
                                 name: 'date_to',
                                 value: $('#dateTo input').val()
+                            }),
+                            $('<input>', {
+                                type: 'hidden',
+                                name: 'company_id',
+                                value: $('#companySelectAllocation').val()
                             })
                         ).appendTo('body');
 
