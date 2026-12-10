@@ -294,7 +294,7 @@
                                                             Female</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-sm-4">
+                                                <div class="col-sm-4" id="investorTypeSection">
                                                     <label class="asterisk">Investor Type</label>
                                                     <div>
                                                         <div class="form-check form-check-inline">
@@ -923,7 +923,9 @@
                     .prop('checked', false);
                 // Company: these are NOT mandatory
                 $('#nationality').prop('required', false);
+                $('#nationality').prop('disabled', true);
                 $('#country_of_residence').prop('required', false);
+                $('#country_of_residence').prop('disabled', true);
                 $('#id_number').prop('required', false);
 
                 // Remove asterisk from labels
@@ -939,6 +941,7 @@
                 // Trade License Copy: MANDATORY for company
                 tradeLicenseLabel.addClass('asterisk');
                 tradeLicenseFileInput.prop('required', true);
+                $('#investorTypeSection').hide();
 
             } else {
                 $('#companyDetailsSection').hide();
@@ -959,7 +962,9 @@
                 $('input[name="investor[gender]"]').prop('required', true);
 
                 $('#nationality_id').prop('required', true);
+                $('#nationality').prop('disabled', false);
                 $('#country_of_residence').prop('required', true);
+                $('#country_of_residence').prop('disabled', false);
                 $('#id_number').prop('required', true);
 
                 // Add asterisk to labels
@@ -974,6 +979,8 @@
                 // Trade License Copy: NOT mandatory for individual
                 tradeLicenseLabel.removeClass('asterisk');
                 tradeLicenseFileInput.prop('required', false);
+                $('#investorTypeSection').show();
+
             }
         }
 
