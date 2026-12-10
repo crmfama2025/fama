@@ -248,6 +248,8 @@ class InvestorPaymentDistributionRepository
                 'Investor',
                 'investorPayout.investment',
                 'investorPayout.investmentReferral',
+                'investment:id,investment_code,company_id',   // NEW
+                'investment.company:id,company_name',
                 'paymentMode',
                 'paidBank'
             ]);
