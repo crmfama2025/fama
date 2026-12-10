@@ -110,6 +110,7 @@
                                                     <th>#</th>
                                                     <th>Investor Name</th>
                                                     <th>Company Name</th>
+                                                    <th>Investment Code</th>
                                                     {{-- <th style="width: 5%">Investment Amount</th> --}}
                                                     <th>Payout Date</th>
                                                     <th>Payout Type</th>
@@ -288,6 +289,10 @@
                     {
                         data: 'company_name',
                         name: 'company_name',
+                    },
+                    {
+                        data: 'investment_code',      // NEW
+                        name: 'investment_code',
                     },
                     {
                         data: 'paid_date',

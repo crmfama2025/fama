@@ -1443,6 +1443,16 @@ class InvestorPaymentDistributionService
             })
 
             ->addColumn('company_name', fn($row) => $row->investment?->company?->company_name ?? '-')
+            ->addColumn('investment_code', function ($row) {
+                $investment = $row->investment;
+
+                if (!$investment) {
+                    return '-';
+                }
+
+                return "<a href='" . route('investment.show', $investment->id) . "' target='_blank'>"
+                    . e($investment->investment_code) . "</a>";
+            })
             ->addColumn('paid_date', fn($row) => $row->paid_date ?? '-')
             ->addColumn('payout_type', function ($row) {
                 return match ($row->investorPayout->payout_type) {
@@ -1495,7 +1505,12 @@ class InvestorPaymentDistributionService
                     $q->where('company_name', 'like', "%{$keyword}%");
                 });
             })
-            ->rawColumns(['investor_name', 'payout_type'])
+            ->filterColumn('investment_code', function ($query, $keyword) {
+                $query->whereHas('investment', function ($q) use ($keyword) {
+                    $q->where('investment_code', 'like', "%{$keyword}%");
+                });
+            })
+            ->rawColumns(['investor_name', 'payout_type', 'investment_code'])
             ->with(['columns' => $columns])
             ->toJson();
     }
