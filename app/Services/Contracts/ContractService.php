@@ -765,10 +765,13 @@ class ContractService
     public function terminateContract(array $data)
     {
         $data['balance_amount'] = (float) ($data['balance_amount'] ?? 0);
-
+        $terminateAgreement = filter_var(
+            $data['terminate_agreement'] ?? 1,
+            FILTER_VALIDATE_BOOLEAN
+        );
         $this->terminate_validate($data);
 
-        DB::transaction(function () use ($data) {
+        DB::transaction(function () use ($data, $terminateAgreement) {
             $this->contractRepo->terminate($data);
 
             $this->paymentdetServ->terminatePendingPayments(
@@ -777,7 +780,10 @@ class ContractService
                 $data['balance_amount']
             );
 
-            $this->agreeRepo->terminateByContract($data['contract_id'], $data);
+            // $this->agreeRepo->terminateByContract($data['contract_id'], $data);
+            if ($terminateAgreement) {
+                $this->agreeRepo->terminateByContract($data['contract_id'], $data);
+            }
 
             $this->payableServ->terminateContractPayables($data);
         });
@@ -807,6 +813,7 @@ class ContractService
             'terminated_reason' => 'required|string',
             'balance_amount'    => 'nullable|numeric|min:0',
             'paid_mode'         => 'nullable',
+            'terminate_agreement' => 'nullable|boolean',
         ]);
 
         $balance = (float) ($data['balance_amount'] ?? 0);

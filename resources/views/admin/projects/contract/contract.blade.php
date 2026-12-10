@@ -417,6 +417,14 @@
                                         <label for="exampleInputEmail1">Reason</label>
                                         <textarea name="terminated_reason" id="" cols="10" rows="5" class="form-control" required></textarea>
                                     </div>
+                                    <div class="form-group">
+                                        {{-- hidden 0 so a value is still sent when the box is unchecked --}}
+                                        <input type="hidden" name="terminate_agreement" value="0">
+                                        <div class="icheck-danger d-inline">
+                                            <input type="checkbox" id="terminate_agreement" name="terminate_agreement" value="1" checked>
+                                            <label for="terminate_agreement">Terminate Agreement</label>
+                                        </div>
+                                    </div>
                                     <div class="form-group clrngamnt">
                                         <label for="exampleInputEmail1">Balance Amount</label>
                                         <input type="number" class="form-control" name="balance_amount"
@@ -1031,6 +1039,7 @@
             // set to modal fields
             $('#terminating_contract_id').val(id);
             $('#terminate_token').val($('meta[name="csrf-token"]').attr('content'));
+            $('#terminate_agreement').prop('checked', true);
         });
 
 
@@ -1116,6 +1125,7 @@
         // }
         function terminateContract() {
             const form = document.getElementById("ContractTerminateForm");
+            const withAgreement = $('#terminate_agreement').is(':checked');
             var fdata = new FormData(form);
 
             let isValid = true;
@@ -1143,6 +1153,9 @@
 
             Swal.fire({
                 title: "Are you sure?",
+                text: withAgreement
+                    ? "The contract and its agreements will be terminated."
+                    : "Only the contract will be terminated. Agreements will stay active.",
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonColor: "#3085d6",
