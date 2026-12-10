@@ -241,58 +241,72 @@
                  return;
              }
 
-             const submitButton = $('#submitNovation');
-
-             submitButton
-                 .prop('disabled', true)
-                 .text('Applying...');
-
-             showLoader();
-
-             $.ajax({
-                 url: applyNovationUrl,
-                 type: 'POST',
-                 data: $(this).serialize(),
-                 dataType: 'json',
-
-                 success: function(response) {
-                     hideLoader();
-
-                     toastr.success(
-                         response.message ||
-                         'Novation applied successfully.'
-                     );
-
-                     $('#modal-apply-novation').modal('hide');
-
-                     // Reload if the investor list needs updating.
-                     window.location.reload();
-                 },
-
-                 error: function(xhr) {
-                     hideLoader();
-
-                     submitButton
-                         .prop('disabled', false)
-                         .text('Apply Novation');
-
-                     const errors = xhr.responseJSON?.errors;
-
-                     if (errors) {
-                         const firstError = Object.values(errors)[0];
-
-                         toastr.error(
-                             Array.isArray(firstError) ?
-                             firstError[0] :
-                             firstError
-                         );
-                     } else {
-                         toastr.error(
-                             xhr.responseJSON?.message ||
-                             'Unable to apply novation.'
-                         );
-                     }
+             Swal.fire({
+                 title: 'Are you sure?',
+                 text: 'Do you want to apply novation for the selected investments?',
+                 icon: 'warning',
+                 showCancelButton: true,
+                 confirmButtonText: 'Yes, Apply',
+                 cancelButtonText: 'Cancel',
+                 reverseButtons: true
+             }).then((result) => {
+                 if (!result.isConfirmed) {
+                     return;
                  }
+
+                 const submitButton = $('#submitNovation');
+
+                 submitButton
+                     .prop('disabled', true)
+                     .text('Applying...');
+
+                 showLoader();
+
+                 $.ajax({
+                     url: applyNovationUrl,
+                     type: 'POST',
+                     data: $(this).serialize(),
+                     dataType: 'json',
+
+                     success: function(response) {
+                         hideLoader();
+
+                         toastr.success(
+                             response.message ||
+                             'Novation applied successfully.'
+                         );
+
+                         $('#modal-apply-novation').modal('hide');
+
+                         // Reload if the investor list needs updating.
+                         window.location.reload();
+                     },
+
+                     error: function(xhr) {
+                         hideLoader();
+
+                         submitButton
+                             .prop('disabled', false)
+                             .text('Apply Novation');
+
+                         const errors = xhr.responseJSON?.errors;
+
+                         if (errors) {
+                             const firstError = Object.values(errors)[0];
+
+                             toastr.error(
+                                 Array.isArray(firstError) ?
+                                 firstError[0] :
+                                 firstError
+                             );
+                         } else {
+                             toastr.error(
+                                 xhr.responseJSON?.message ||
+                                 'Unable to apply novation.'
+                             );
+                         }
+                     }
+                 });
              });
          });
      });
