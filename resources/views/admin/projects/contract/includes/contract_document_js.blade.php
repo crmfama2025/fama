@@ -23,7 +23,6 @@
             },
             error: function(errors) {
                 hideLoader();
-                // Example: get first file error
                 let message = errors.responseJSON.message;
                 if (message.file) {
                     toastr.error(message.file[0]);
