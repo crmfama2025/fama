@@ -616,34 +616,9 @@
      </div>
  </div>
 
- @section('custom_js')
-     <script>
-         $(document).ready(function() {
-             function filterProfitRecords() {
-                 const selectedRenewal = String($('#renewalFilter').val());
-                 let visibleRowNumber = 1;
+ {{-- @section('custom_js') --}}
 
-                 $('.profit-record-row').each(function() {
-                     const renewalCount = String($(this).data('renewal'));
-
-                     const shouldShow = selectedRenewal === '' ||
-                         renewalCount === selectedRenewal;
-
-                     $(this).toggle(shouldShow);
-
-                     if (shouldShow) {
-                         $(this).find('.profit-row-number').text(visibleRowNumber++);
-                     }
-                 });
-             }
-
-             $('#renewalFilter').on('change', filterProfitRecords);
-
-             // On first page load: show only the highest/current renewal.
-             filterProfitRecords();
-         });
-     </script>
- @endsection
+ {{-- @endsection --}}
 
 
  {{-- <div class="card card-outline card-info">
