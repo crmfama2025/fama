@@ -164,13 +164,11 @@ class MarkReinvestedPayouts extends Command
             ->where('investor_id', $old[0]->investor_id)
             ->where('payout_type', $payoutType)
             ->where('original_profit_date', $date)
-            // ->where($payoutType === 1 ? 'amount_pending' : 'payout_amount', $amount)
             ->where('amount_pending', $amount)
             ->whereNull('deleted_at')
             ->limit(2)->pluck('id');
         if ($payouts->count() !== 1) {
             throw new RuntimeException($payouts->isEmpty()
-                // ? 'No exact payout match. For profit, enter the pending amount in the sheet.'
                 ? 'No exact payout match. Enter the current pending amount in the sheet.'
                 : 'Multiple exact payouts for this type, date and amount');
         }
@@ -199,7 +197,6 @@ class MarkReinvestedPayouts extends Command
             ->where('investment_id', $row['oldId'])
             ->where('payout_type', $row['payoutType'])
             ->where('original_profit_date', $row['date'])
-            // ->where($row['payoutType'] === 1 ? 'amount_pending' : 'payout_amount', $row['amount'])
             ->where('amount_pending', $row['amount'])
             ->whereNull('deleted_at')->lockForUpdate()->first();
         if (
@@ -220,13 +217,11 @@ class MarkReinvestedPayouts extends Command
         ) {
             return 'Payout already processed or balance inconsistent';
         }
-        // if ($row['payoutType'] === 1 && $paid > 0) {
-        if ($row['payoutType'] === 1 && $paid > 0) {
+        if ($paid > 0) {
             $distributed = (int) round((float) $distributions->sum('amount_paid') * 100);
             if ($distributed !== $paid) {
                 return 'Previous distributions do not match the amount already paid';
             }
-            // } elseif ($paid > 0 || $distributions->exists()) {
         } elseif ($distributions->exists()) {
             return 'Existing payment or distribution';
         }
