@@ -2103,6 +2103,10 @@ if (!function_exists('getBankListByRegion')) {
                     'name' => 'Qatar National Bank',
                     'arabic' => 'بنك قطر الوطني',
                 ],
+                [
+                    'name' => 'Sohar International Bank',
+                    'arabic' => 'بنك صحار الدولي',
+                ],
             ],
         ];
 
