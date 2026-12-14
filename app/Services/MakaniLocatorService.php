@@ -47,7 +47,9 @@ class MakaniLocatorService
             ]);
 
             throw ValidationException::withMessages([
-                'makani_number' => 'Could not connect to the Makani service.',
+                // 'makani_number' => 'Could not connect to the Makani service.',
+                        'makani_number' => $e->getMessage(),
+
             ]);
         }
 
