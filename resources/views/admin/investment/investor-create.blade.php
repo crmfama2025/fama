@@ -489,19 +489,21 @@
                                                         <option value="">Select Bank</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-4">
+                                                {{-- <div class="col-md-4">
                                                     <label for="inputEmail3" class="asterisk">Benenficiary Bank
                                                         Name Arabic</label>
-                                                    {{-- <input type="text" name="investor_bank[investor_bank_name_arabic]"
-                                                        id="investor_bank_name_arabic" class="form-control arabic-input"
-                                                        placeholder="Bank Name"
-                                                        value="{{ $investor->primaryBank->investor_bank_name_arabic ?? '' }}"
-                                                        required> --}}
+                                                 
                                                     <select class="form-control select2"
                                                         name="investor_bank[investor_bank_name_arabic]"
                                                         id="investor_bank_name_arabic" required>
                                                         <option value="">اختر البنك</option>
                                                     </select>
+                                                </div> --}}
+                                                <div class="col-md-4">
+                                                    <label for="investor_bank_name_arabic" class="asterisk">Benenficiary Bank Name Arabic</label>
+                                                    <input type="text" name="investor_bank[investor_bank_name_arabic]"
+                                                        id="investor_bank_name_arabic" class="form-control arabic-input"
+                                                        placeholder="Bank Name Arabic" readonly required>
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label for="inputEmail3" class="asterisk">IBAN</label>
@@ -855,15 +857,22 @@
         $(document).ready(function() {
 
             // check if edit mode has value
-            let region = window.investorData?.primary_bank?.banking_region;
+            // let region = window.investorData?.primary_bank?.banking_region;
 
-            if (region) {
+            // if (region) {
 
-                // set region dropdown
-                $('#banking_region').val(region).trigger('change');
+            //     // set region dropdown
+            //     $('#banking_region').val(region).trigger('change');
 
-                // OR directly call function (better)
-                bankingRegionOnchange(region);
+            //     // OR directly call function (better)
+            //     bankingRegionOnchange(region);
+            // }
+            const primaryBank = window.investorData?.primary_bank;
+            if (primaryBank?.banking_region) {
+                // 'change.select2' updates the displayed value without firing our own change handler
+                $('#banking_region').val(primaryBank.banking_region).trigger('change.select2');
+                // investor_bank_name now holds the master id
+                loadBanksByRegion(primaryBank.banking_region, primaryBank.investor_bank_name);
             }
 
 

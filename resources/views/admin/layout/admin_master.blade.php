@@ -218,6 +218,7 @@
                                     'property*',
                                     'vendors*',
                                     'bank*',
+                                    'master_investor_bank*',
                                     'installment*',
                                     'payment_mode*',
                                     'nationality*',
@@ -237,7 +238,7 @@
                             }
 
                             if (
-                                (request()->is(['invest*']) && !request()->is(['investmentReport*'])) ||
+                                (request()->is(['invest*']) && !request()->is(['investmentReport*', 'investor_bank*'])) ||
                                 request()->is(['payout/*'])
                             ) {
                                 $invest = 1;
@@ -324,8 +325,8 @@
                                     @endif
                                     @if (Gate::any(['Investor_Bank', 'investor_bank.add', 'investor_bank.view', 'investor_bank.edit', 'investor_bank.delete']))
                                         <li class="nav-item">
-                                            <a href="{{ route('investor_bank.index') }}"
-                                                class="nav-link {{ request()->is('investor_bank*') ? 'active' : '' }}">
+                                            <a href="{{ route('investor_bank_master.index') }}"
+                                                class="nav-link {{ request()->is('master-investor-bank*') ? 'active' : '' }}">
                                                 <i class="far fa-circle nav-icon"></i>
                                                 <p>Investor Bank</p>
                                             </a>
@@ -460,7 +461,7 @@
                                     @if (hasPermission(auth()->id(), ['investor'], $companyId = null))
                                         <li class="nav-item ">
                                             <a href="{{ route('investor.index') }}"
-                                                class="nav-link {{ request()->is('investor*') && !request()->is('investorPayout*') && !request()->is('investor-guardian*') ? 'active' : '' }}">
+    class="nav-link {{ request()->is('investor*') && !request()->is('investorPayout*') && !request()->is('investor-guardian*') && !request()->is('investor_bank*') ? 'active' : '' }}">
                                                 <i class="far fa-circle nav-icon"></i>
                                                 <p>Investors</p>
                                             </a>
@@ -636,6 +637,7 @@
                                         Lead
                                     </p>
                                 </a>
+                            </li>
                         @endif
 
                         @if (auth()->user()->hasAnyPermission(['User', 'user.add', 'user.view', 'user.edit', 'user.delete']))

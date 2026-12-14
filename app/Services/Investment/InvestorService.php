@@ -384,7 +384,7 @@ class InvestorService
                 }
 
                 if (in_array($row->paymentMode->id, [2, 3])) {
-                    $bankName = $row->primaryBank?->investor_bank_name ?? '-';
+                    $bankName = $row->primaryBank?->bankMaster?->investor_bank_name ?? '-';
 
                     return e($row->paymentMode->payment_mode_name)
                         . ' - ' . e($bankName);

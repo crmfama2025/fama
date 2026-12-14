@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
+use App\Imports\InvestorBankImport;
+use App\Models\InvestorBank;
 
 class InvestorBankService
 {
@@ -77,7 +79,12 @@ class InvestorBankService
     {
         $validator = Validator::make($data, [
             'investor_beneficiary' => 'required',
-            'investor_bank_name' => 'required',
+            'investor_bank_name' => [
+                'required',
+                'integer',
+                Rule::exists('investor_bank_masters', 'id')
+                    ->whereNull('deleted_at'),
+            ],
             'investor_iban' => 'required'
         ], []);
 
@@ -121,4 +128,5 @@ class InvestorBankService
     //         ->with(['columns' => $columns]) // send columns too
     //         ->toJson();
     // }
+
 }

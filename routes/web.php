@@ -3,7 +3,7 @@
 use App\Http\Controllers\AgreementController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\BankController;
-use App\Http\Controllers\InvestorBankController;
+use App\Http\Controllers\InvestorBankMasterController;
 use App\Http\Controllers\PayableClearingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContractController;
@@ -76,7 +76,6 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::resource('property', PropertyController::class);
     Route::resource('vendors', VendorController::class);
     Route::resource('bank', BankController::class);
-    Route::resource('investor_bank', InvestorBankController::class);
     Route::resource('installment', InstallmentController::class);
     Route::resource('payment_mode', PaymentModeController::class);
     Route::resource('nationality', NationalityController::class);
@@ -129,9 +128,15 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::get('export-bank', [BankController::class, 'exportBanks'])->name('bank.export');
     Route::post('import-bank', [BankController::class, 'importBank'])->name('import.bank');
 
-    Route::get('bank-list', [InvestorBankController::class, 'getBanks'])->name('bank.list');
-    Route::get('export-bank', [InvestorBankController::class, 'exportBanks'])->name('bank.export');
-    Route::post('import-bank', [InvestorBankController::class, 'importBank'])->name('import.bank');
+    Route::resource('master-investor-bank', InvestorBankMasterController::class)
+        ->names('investor_bank_master')
+        ->parameters(['master-investor-bank' => 'investor_bank_master']);
+
+    Route::get('master-investor-bank-list', [InvestorBankMasterController::class, 'getBanks'])->name('investor_bank_master.list');
+    Route::get('export-master-investor-bank', [InvestorBankMasterController::class, 'exportBanks'])->name('investor_bank_master.export');
+    Route::post('import-master-investor-bank', [InvestorBankMasterController::class, 'importBank'])->name('investor_bank_master.import');
+    Route::get('master-investor-bank-by-region/{region}', [InvestorBankMasterController::class, 'byRegion'])
+        ->name('investor_bank_master.by_region');
 
     Route::get('installment-list', [InstallmentController::class, 'getInstallments'])->name('installment.list');
     Route::get('export-installment', [InstallmentController::class, 'exportInstallments'])->name('installment.export');

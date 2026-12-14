@@ -336,8 +336,9 @@ class InvestorPaymentDistributionService
                 }
 
                 if ((int) $mode->id === 2) {
-                    $bankName = $investor->primaryBank->investor_bank_name
-                        ?? '-';
+                    $bankName = $investor->primaryBank
+                        ?->bankMaster
+                        ?->investor_bank_name ?? '-';
 
                     return e($mode->payment_mode_name) .
                         ' - ' . e($bankName);

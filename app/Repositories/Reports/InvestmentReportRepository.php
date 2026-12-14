@@ -208,6 +208,7 @@ class InvestmentReportRepository
                 'investor:id,investor_code,investor_name,investor_mobile,payment_mode_id',
                 'investor.paymentMode:id,payment_mode_name',
                 'investor.primaryBank:id,investor_id,investor_bank_name',
+                'investor.primaryBank.bankMaster:id,investor_bank_name',
 
                 'investment:id,investment_code,next_profit_release_date,next_referral_commission_release_date,terminate_status,termination_date,company_id,investment_term_type,investment_status,investment_date',
 
