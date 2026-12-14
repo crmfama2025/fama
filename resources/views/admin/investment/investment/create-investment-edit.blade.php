@@ -88,13 +88,17 @@
                                     <input type="hidden" name="mode" value="{{ $mode }}">
                                     {{-- investor issue fix --}}
                                     @if (request('payout_ids'))
-                                        <input type="hidden" name="reinvest_payout_ids"      value="{{ request('payout_ids') }}">
-                                        <input type="hidden" name="reinvest_paid_date"       value="{{ request('paid_date') }}">
-                                        <input type="hidden" name="reinvest_paid_mode"       value="{{ request('paid_mode') }}">
-                                        <input type="hidden" name="reinvest_paid_company_id" value="{{ request('paid_company_id') }}">
-                                        <input type="hidden" name="reinvest_paid_bank"       value="{{ request('paid_bank') }}">
-                                        <input type="hidden" name="reinvest_cheque_no"       value="{{ request('paid_cheque_number') }}">
-                                        <input type="hidden" name="reinvest_remarks"         value="{{ request('payment_remarks') }}">
+                                        <input type="hidden" name="reinvest_payout_ids"
+                                            value="{{ request('payout_ids') }}">
+                                        <input type="hidden" name="reinvest_paid_date" value="{{ request('paid_date') }}">
+                                        <input type="hidden" name="reinvest_paid_mode" value="{{ request('paid_mode') }}">
+                                        <input type="hidden" name="reinvest_paid_company_id"
+                                            value="{{ request('paid_company_id') }}">
+                                        <input type="hidden" name="reinvest_paid_bank" value="{{ request('paid_bank') }}">
+                                        <input type="hidden" name="reinvest_cheque_no"
+                                            value="{{ request('paid_cheque_number') }}">
+                                        <input type="hidden" name="reinvest_remarks"
+                                            value="{{ request('payment_remarks') }}">
                                     @endif
 
                                     <!-- ================= Investor Information ================= -->
@@ -166,7 +170,8 @@
                                                         <label class="asterisk">Investment Date</label>
                                                         <div class="input-group date" id="investmentdate"
                                                             data-target-input="nearest">
-                                                            <input type="text" class="form-control datetimepicker-input"
+                                                            <input type="text"
+                                                                class="form-control datetimepicker-input"
                                                                 name="investment_date" id="investment_date"
                                                                 data-target="#investmentdate" placeholder="DD-MM-YYYY"
                                                                 value="{{ old('investment_date', isset($investment->investment_date) ? \Carbon\Carbon::parse($investment->investment_date)->format('d-m-Y') : $parent['date'] ?? '') }}"
@@ -394,7 +399,6 @@
                                                 <tbody id="profitScheduleBody">
 
                                                     @if (isset($investment))
-                                                      
                                                         @foreach ($profitRecords as $i => $record)
                                                             @php
                                                                 $isPaid =
@@ -724,7 +728,7 @@
                                                 <div class="col-md-4">
                                                     <div class="form-group">
                                                         <label>Annexure Comment</label>
-                                                        <textarea class="form-control" rows="5" name="annexure_comment" >{{ old('annexure_comment', $investment->annexure_comment ?? '') }}</textarea>
+                                                        <textarea class="form-control" rows="5" name="annexure_comment">{{ old('annexure_comment', $investment->annexure_comment ?? '') }}</textarea>
                                                     </div>
                                                 </div>
 
@@ -783,7 +787,7 @@
                                                         </select>
                                                     </div>
                                                 </div>
-                                               
+
 
                                                 <div class="col-md-4">
 
@@ -809,14 +813,17 @@
                                             </div>
                                             <div class="row">
                                                 <div class="col-md-12">
-                                               
+
                                                     @php
                                                         $allocationRows = old('company_allocations');
 
                                                         if ($allocationRows === null) {
                                                             $allocationRows = isset($investment)
                                                                 ? $investment->companyAllocations
-                                                                    ->map(function ($allocation) use ($investment, $isRenewal) {
+                                                                    ->map(function ($allocation) use (
+                                                                        $investment,
+                                                                        $isRenewal,
+                                                                    ) {
                                                                         return [
                                                                             'company_id' => $allocation->company_id,
                                                                             'allocated_amount' => $isRenewal
@@ -833,23 +840,29 @@
                                                                 isset($investment) &&
                                                                 $investment->invested_company_id
                                                             ) {
-                                                                $allocationRows = [[
-                                                                    'company_id' => $investment->invested_company_id,
-                                                                    'allocated_amount' => $investment->investment_amount,
-                                                                ]];
+                                                                $allocationRows = [
+                                                                    [
+                                                                        'company_id' =>
+                                                                            $investment->invested_company_id,
+                                                                        'allocated_amount' =>
+                                                                            $investment->investment_amount,
+                                                                    ],
+                                                                ];
                                                             }
                                                         }
 
                                                         $allocationRows = array_values(
-                                                            $allocationRows ?: [[
-                                                                'company_id' => '',
-                                                                'allocated_amount' => '',
-                                                            ]]
+                                                            $allocationRows ?: [
+                                                                [
+                                                                    'company_id' => '',
+                                                                    'allocated_amount' => '',
+                                                                ],
+                                                            ],
                                                         );
                                                     @endphp
 
                                                     <div class="card card-info">
-                                                     
+
 
                                                         <div class="card-body">
                                                             <div class="table-responsive">
@@ -1138,7 +1151,7 @@
 
             let profitPerInterval = profitAmount / divisor;
             $('#profit_amount_per_interval').val(profitPerInterval.toFixed(2));
-          
+
         }
 
         $('#profit_perc').on('change', function() {
@@ -1560,9 +1573,7 @@
 
         });
     </script>
-    <script>
-       
-    </script>
+    <script></script>
     <script>
         function validateFormFields(form) {
             let isValid = true;
@@ -1674,8 +1685,9 @@
                     return;
                 }
 
-                let date = new Date(baseDate);
-                date.setMonth(date.getMonth() + index);
+                // let date = new Date(baseDate);
+                // date.setMonth(date.getMonth() + index);
+                const date = moment(baseDate).add(index, 'months').toDate();
 
                 const dateValue = formatDMY(date);
                 const datePicker = $group.data('DateTimePicker');
@@ -1731,8 +1743,9 @@
 
             if ($lastRow.length) {
                 let lastDate = parseDMY($lastRow.find('.profit-row-date').val());
-                lastDate.setMonth(lastDate.getMonth() + 1);
-                return lastDate;
+                // lastDate.setMonth(lastDate.getMonth() + 1);
+                // return lastDate;
+                return moment(lastDate).add(1, 'month').toDate();
             }
 
             return calculateProfitEligibleDate();
@@ -1740,7 +1753,7 @@
 
         function initRowDatePicker($row) {
             const $input = $row.find('.profit-row-date');
-            
+
             if ($row.data('paid') == 1 || $input.prop('disabled')) {
                 return;
             }
@@ -1757,7 +1770,7 @@
             }
         }
 
-        let profitRowUid = 0; 
+        let profitRowUid = 0;
 
         function addProfitRow(forceAdd = false) {
             if (isEditMode && !forceAdd) {
@@ -1887,7 +1900,7 @@
             );
         }
 
-     
+
 
         function updateDeleteButtonsVisibility() {
             const tenure =
@@ -2054,7 +2067,7 @@
             calculateProfitDates();
         });
 
-        
+
 
         let updatingProfitDates = false;
 

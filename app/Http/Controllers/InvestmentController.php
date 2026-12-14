@@ -305,15 +305,45 @@ class InvestmentController extends Controller
                 )->timestamp;
             })
             ->values();
+        $editableProfitRecords = $investment->profitRecords()
+            ->editable()
+            ->orderBy('profit_release_month')
+            ->orderBy('id')
+            ->get();
 
+        $editableProfitBalance = round((float) $editableProfitRecords->sum('profit_amount'), 2);
         $renewalCounts = $profitRecords
             ->map(fn($record) => (int) ($record->renewal_count ?? 0))
             ->unique()
             ->sort()
             ->values();
+        // $editableProfitRecords = $investment->profitRecords()
+        //     ->editable()
+        //     ->orderBy('profit_release_month')
+        //     ->orderBy('id')
+        //     ->get();
 
-        // dd($investment);
-        return view('admin.investment.investment.view-investment', compact('investment', 'profitRecords', 'renewalCounts'));
+        // $editableProfitBalance = round((float) $editableProfitRecords->sum('profit_amount'), 2);
+
+        // // dd($investment);
+        // return view('admin.investment.investment.view-investment', compact(
+        //     'investment',
+        //     'profitRecords',
+        //     'renewalCounts',
+        //     'editableProfitRecords',
+        //     'editableProfitBalance'
+        // ));
+        $profitEdit = $this->investmentService->getProfitEditContext($investment);
+
+        $editableProfitRecords = $profitEdit['records'];
+
+        return view('admin.investment.investment.view-investment', compact(
+            'investment',
+            'profitRecords',
+            'renewalCounts',
+            'editableProfitRecords',
+            'profitEdit'
+        ));
     }
     public function destroy(Investment $investment)
     {
@@ -515,5 +545,35 @@ class InvestmentController extends Controller
             );
 
         return response()->json($investments);
+    }
+    public function updateProfitRecordAmounts(Request $request, Investment $investment)
+    {
+        abort_unless(
+            auth()->user()->hasAnyPermission(['investment.edit'], $investment->company_id),
+            403
+        );
+
+        $validated = $request->validate([
+            'profit_records'          => ['required', 'array', 'min:1'],
+            'profit_records.*.id'     => ['required', 'integer', 'distinct'],
+            'profit_records.*.amount' => ['required', 'numeric', 'min:0', 'regex:/^\d{1,12}(?:\.\d{1,2})?$/'],
+        ], [
+            'profit_records.*.amount.required' => 'Every profit amount is required.',
+            'profit_records.*.amount.min'      => 'Profit amount cannot be negative.',
+            'profit_records.*.amount.regex'    => 'Enter amounts with no more than two decimal places.',
+        ]);
+
+        try {
+            $this->investmentService->updateProfitRecordAmounts($investment, $validated['profit_records']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Profit records updated successfully.',
+            ]);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
     }
 }

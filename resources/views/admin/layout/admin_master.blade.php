@@ -132,11 +132,11 @@
                             <i class="fas fa-sync-alt mr-2"></i>{{ renewalCount() }} Renewal
                         </a>
                         <div class="dropdown-divider"></div>
-                        <a href="{{ route('contract.index', ['filter' => 'processing']) }}" class="dropdown-item">
-                            <i class="fas fa-hourglass-half mr-2"></i>{{ statusCount(1) }} Send for Approval
+                        {{-- <a href="{{ route('contract.index', ['filter' => 'processing']) }}" class="dropdown-item">
+                            <i class="fas fa-hourglass-half mr-2"></i>{{ statusCount(4) }} Send for Approval
 
                         </a>
-                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-divider"></div> --}}
                         <a href="{{ route('contract.index', ['filter' => 'approvalPending']) }}" class="dropdown-item">
                             <i class="fas fa-hourglass-half mr-2"></i>{{ statusCount(4) }} Approval Pending
 
@@ -250,8 +250,7 @@
                         {{-- @if (auth()->user()->hasPermissionInRange(1, 45) || auth()->user()->hasPermissionInRange(98, 102)) --}}
                         @if (hasAnyMasterPermission(auth()->id()))
                             <li class="nav-item {{ $master ? 'menu-open' : '' }}">
-                                <a href="#"
-                                    class="nav-link {{ $master ? 'active ' : '' }}">
+                                <a href="#" class="nav-link {{ $master ? 'active ' : '' }}">
                                     <i class="nav-icon fas fa-copy"></i>
                                     <p>
                                         Masters
@@ -286,7 +285,14 @@
                                             </a>
                                         </li>
                                     @endif --}}
-                                    @if (Gate::any(['Property', 'property.add', 'property.view', 'property.edit', 'property.delete', 'property.makani_verification']))
+                                    @if (Gate::any([
+                                            'Property',
+                                            'property.add',
+                                            'property.view',
+                                            'property.edit',
+                                            'property.delete',
+                                            'property.makani_verification',
+                                        ]))
                                         <li class="nav-item">
                                             <a href="{{ route('property.index') }}"
                                                 class="nav-link {{ request()->is('property*') ? 'active' : '' }}">
@@ -319,6 +325,15 @@
                                                 class="nav-link {{ request()->is('bank*') ? 'active' : '' }}">
                                                 <i class="far fa-circle nav-icon"></i>
                                                 <p>Bank</p>
+                                            </a>
+                                        </li>
+                                    @endif
+                                    @if (Gate::any(['Investor_Bank', 'investor_bank.add', 'investor_bank.view', 'investor_bank.edit', 'investor_bank.delete']))
+                                        <li class="nav-item">
+                                            <a href="{{ route('investor_bank.index') }}"
+                                                class="nav-link {{ request()->is('investor_bank*') ? 'active' : '' }}">
+                                                <i class="far fa-circle nav-icon"></i>
+                                                <p>Investor Bank</p>
                                             </a>
                                         </li>
                                     @endif
@@ -372,8 +387,7 @@
                             {{-- auth()->user()->hasPermissionInRange(56, 77) ||
                                 Gate::any(['contract.send_for_approval', 'contract.sign_after_approval'])) --}}
                             <li class="nav-item {{ $project ? 'menu-open' : '' }}">
-                                <a href="#"
-                                    class="nav-link {{ $project ? 'active ' : '' }}">
+                                <a href="#" class="nav-link {{ $project ? 'active ' : '' }}">
                                     <i class="nav-icon fas fa-edit"></i>
                                     <p>
                                         Project
@@ -405,8 +419,7 @@
 
                         @if (hasPermission(auth()->id(), ['finance'], $companyId = null))
                             <li class="nav-item {{ $finance ? 'menu-open' : '' }}">
-                                <a href="#"
-                                    class="nav-link {{ $finance ? 'active ' : '' }}">
+                                <a href="#" class="nav-link {{ $finance ? 'active ' : '' }}">
                                     <i class="nav-icon fas fa-file-invoice"></i>
                                     <p>
                                         Finance
@@ -439,8 +452,7 @@
                         @if (hasPermission(auth()->id(), ['investor', 'investment'], $companyId = null) ||
                                 auth()->user()->hasAnyPermission(['finance.payout']))
                             <li class="nav-item {{ $invest ? 'menu-open' : '' }}">
-                                <a href="#"
-                                    class="nav-link {{ $invest ? 'active ' : '' }}">
+                                <a href="#" class="nav-link {{ $invest ? 'active ' : '' }}">
                                     <i class="nav-icon fas fa-coins"></i>
                                     <p>
                                         Investment
@@ -536,8 +548,7 @@
                                 ],
                                 $companyId = null))
                             <li class="nav-item {{ $report ? 'menu-open' : '' }}">
-                                <a href="#"
-                                    class="nav-link {{ $report ? 'active ' : '' }}">
+                                <a href="#" class="nav-link {{ $report ? 'active ' : '' }}">
                                     <i class="nav-icon fas fa-chart-line"></i>
                                     <p>
                                         Reports

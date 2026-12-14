@@ -507,7 +507,14 @@
              <i class="fas fa-file-invoice-dollar text-success mr-2"></i>
              Profit Details
          </h3>
-
+        @if ($editableProfitRecords->isNotEmpty() && auth()->user()->hasAnyPermission(['investment.edit'], $investment->company_id))
+            <div class="card-tools">
+                <button type="button" class="btn btn-sm btn-warning" data-toggle="modal"
+                    data-target="#editProfitAmountsModal">
+                    <i class="fas fa-edit mr-1"></i> Edit Profit Records
+                </button>
+            </div>
+        @endif
 
          @if ($investment->investor_novation_applied_at)
              <br>
@@ -615,6 +622,98 @@
          </div>
      </div>
  </div>
+
+ @if ($editableProfitRecords->isNotEmpty() && auth()->user()->hasAnyPermission(['investment.edit'], $investment->company_id))
+    <div class="modal fade" id="editProfitAmountsModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <form id="editProfitAmountsForm" action="{{ route('investment.profit-records.update-amounts', $investment->id) }}" data-available="{{ $profitEdit['available_cents'] }}">
+                @csrf
+                <div class="modal-content">
+                    <div class="modal-header bg-warning">
+                        <h5 class="modal-title"><i class="fas fa-edit mr-2"></i>Edit Pending Profit Records</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="table-responsive" style="max-height: 55vh;">
+                            <table class="table table-bordered table-sm mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th style="width:50px;">#</th>
+                                        <th>Profit Date</th>
+                                        {{-- <th>Renewal</th>
+                                        <th>Status</th> --}}
+                                        <th style="width:200px;">Profit Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($editableProfitRecords as $record)
+                                        @php $rc = (int) ($record->renewal_count ?? 0); @endphp
+                                        <tr>
+                                            <td>{{ $loop->iteration }}</td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    value="{{ getFormattedDate($record->profit_release_month) }}" readonly>
+                                            </td>
+                                            {{-- <td>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    value="{{ $rc === 0 ? 'New' : 'Renewal ' . $rc }}" readonly>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    value="{{ toFirstCaps($record->release_status) }}" readonly>
+                                            </td> --}}
+                                            <td>
+                                                <input type="hidden" name="profit_records[{{ $loop->index }}][id]"
+                                                    value="{{ $record->id }}">
+                                                <input type="number" step="0.01" min="0"
+                                                    class="form-control form-control-sm profit-amount-input"
+                                                    name="profit_records[{{ $loop->index }}][amount]"
+                                                    value="{{ number_format($record->profit_amount, 2, '.', '') }}"
+                                                    data-original="{{ number_format($record->profit_amount, 2, '.', '') }}"
+                                                    required>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row mt-3 text-center">
+                            <div class="col">
+                                <small class="text-muted d-block">Profit Amount</small>
+                                <strong>{{ number_format($profitEdit['profit_cents'] / 100, 2) }}</strong>
+                            </div>
+                            <div class="col">
+                                <small class="text-muted d-block">Paid</small>
+                                <strong>{{ number_format($profitEdit['locked_cents'] / 100, 2) }}</strong>
+                            </div>
+                            <div class="col">
+                                <small class="text-muted d-block">Available</small>
+                                <strong>{{ number_format($profitEdit['available_cents'] / 100, 2) }}</strong>
+                            </div>
+                            <div class="col">
+                                <small class="text-muted d-block">Entered Total</small>
+                                <strong id="profitEnteredTotal">0.00</strong>
+                            </div>
+                            <div class="col">
+                                <small class="text-muted d-block">Remaining</small>
+                                <strong id="profitDifference">0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning" id="saveProfitAmountsBtn">
+                            <i class="fas fa-save mr-1"></i> Update
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+@endif
 
  {{-- @section('custom_js') --}}
 

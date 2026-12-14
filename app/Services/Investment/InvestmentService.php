@@ -2264,4 +2264,122 @@ class InvestmentService
 
         return $document;
     }
+    public function getProfitEditContext(Investment $investment, bool $lock = false): array
+    {
+        $renewal = (int) ($investment->renewal_count ?? 0);
+
+        // only the current tenure (profit_amount belongs to the current tenure)
+        $query = $investment->profitRecords()
+            ->forRenewal($renewal)
+            ->with('investorPayouts')
+            ->orderBy('profit_release_month')
+            ->orderBy('id');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $tenureRecords = $query->get();
+
+        $editableIds = $investment->profitRecords()
+            ->forRenewal($renewal)
+            ->unreleased()
+            ->pluck('id');
+
+        $editable = $tenureRecords->whereIn('id', $editableIds)->values();
+        $locked   = $tenureRecords->whereNotIn('id', $editableIds);
+
+        $toCents = fn($v) => (int) round((float) $v * 100);
+
+        $profitCents    = $toCents($investment->profit_amount);
+        $lockedCents    = $locked->sum(fn($r) => $toCents($r->profit_amount));
+        $availableCents = max($profitCents - $lockedCents, 0);
+
+        return [
+            'records'         => $editable,
+            'profit_cents'    => $profitCents,
+            'locked_cents'    => $lockedCents,
+            'available_cents' => $availableCents,
+        ];
+    }
+
+    public function updateProfitRecordAmounts(Investment $investment, array $submitted): void
+    {
+        DB::transaction(function () use ($investment, $submitted) {
+            $ctx       = $this->getProfitEditContext($investment, true);
+            $editable  = $ctx['records']->keyBy('id');
+            $submitted = collect($submitted)->keyBy(fn($r) => (int) $r['id']);
+
+            if ($editable->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'profit_records' => 'There are no pending profit records to edit.',
+                ]);
+            }
+
+            $editableIds  = $editable->keys()->map(fn($id) => (int) $id)->sort()->values()->all();
+            $submittedIds = $submitted->keys()->sort()->values()->all();
+
+            if ($editableIds !== $submittedIds) {
+                throw ValidationException::withMessages([
+                    'profit_records' => 'Pending profit records have changed. Please reload the page and try again.',
+                ]);
+            }
+
+            $enteredCents = $submitted->sum(fn($r) => (int) round((float) $r['amount'] * 100));
+
+            if ($enteredCents !== $ctx['available_cents']) {
+                throw ValidationException::withMessages([
+                    'profit_records' => sprintf(
+                        'Total entered (%s) must be equal to the available profit (%s). Difference: %s. (Profit amount: %s, already paid/locked: %s)',
+                        number_format($enteredCents / 100, 2),
+                        number_format($ctx['available_cents'] / 100, 2),
+                        number_format(($ctx['available_cents'] - $enteredCents) / 100, 2),
+                        number_format($ctx['profit_cents'] / 100, 2),
+                        number_format($ctx['locked_cents'] / 100, 2)
+                    ),
+                ]);
+            }
+
+            $changes = [];
+
+            foreach ($editable as $id => $record) {
+                $new = round((float) $submitted[$id]['amount'], 2);
+                $old = round((float) $record->profit_amount, 2);
+
+                if ($new === $old) {
+                    continue;
+                }
+
+                $record->update([
+                    'profit_amount'     => $new,
+                    'has_profit_amount' => $new > 0 ? 1 : 0,
+                ]);
+                if ($record->investorPayouts) {
+                    $record->investorPayouts->update([
+                        'payout_amount'  => $new,
+                        'amount_pending' => $new,
+                    ]);
+                }
+
+                $changes[] = [
+                    'action' => 'amount_updated',
+                    'id'     => $record->id,
+                    'old'    => ['profit_release_month' => $record->profit_release_month, 'profit_amount' => $old],
+                    'new'    => ['profit_release_month' => $record->profit_release_month, 'profit_amount' => $new],
+                ];
+            }
+
+            if ($changes) {
+                InvestmentRenewalEditLog::create([
+                    'investment_id'    => $investment->id,
+                    'created_by'       => auth()->id(),
+                    'reason'           => 'profit_amount_edit',
+                    'before_values'    => [],
+                    'after_values'     => [],
+                    'changes'          => [],
+                    'schedule_changes' => $changes,
+                ]);
+            }
+        });
+    }
 }

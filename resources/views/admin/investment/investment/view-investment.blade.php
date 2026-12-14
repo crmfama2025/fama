@@ -528,5 +528,90 @@
             // On first page load: show only the highest/current renewal.
             filterProfitRecords();
         });
+        $(function() {
+            const $modal = $('#editProfitAmountsModal');
+            if (!$modal.length) return;
+
+            // The modal sits inside a tab-pane; move it to <body> so it opens no matter which tab is active
+            $modal.appendTo('body');
+
+            const $form = $('#editProfitAmountsForm');
+            const $btn = $('#saveProfitAmountsBtn');
+            const balanceCents = Math.round(parseFloat($form.data('balance')) * 100);
+
+            const toCents = v => {
+                const n = parseFloat(v);
+                return isNaN(n) ? NaN : Math.round(n * 100);
+            };
+            const fmt = c => (c / 100).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            const availableCents = parseInt($form.data('available'), 10);   // replaces balanceCents
+
+            function recalc() {
+                let total = 0, invalid = false;
+
+                $form.find('.profit-amount-input').each(function() {
+                    const c = toCents($(this).val());
+                    const bad = isNaN(c) || c < 0;
+                    $(this).toggleClass('is-invalid', bad);
+                    if (bad) invalid = true; else total += c;
+                });
+
+                const remaining = availableCents - total;
+
+                $('#profitEnteredTotal').text(fmt(total));
+                $('#profitDifference')
+                    .text(fmt(remaining))
+                    .toggleClass('text-danger', remaining !== 0)
+                    .toggleClass('text-success', remaining === 0);
+
+                $btn.prop('disabled', invalid || remaining !== 0);   // use remaining !== 0 for exact match
+            }
+
+            $form.on('input', '.profit-amount-input', recalc);
+
+            // Reset to original values every time the modal opens
+            $modal.on('show.bs.modal', function() {
+                $form.find('.profit-amount-input').each(function() {
+                    $(this).val($(this).data('original'));
+                });
+                recalc();
+            });
+
+            $form.on('submit', function(e) {
+                e.preventDefault();
+                recalc();
+                if ($btn.prop('disabled')) {
+                    toastr.error('Total entered amount must be equal to the profit amount.');
+                    return;
+                }
+
+                $.ajax({
+                    url: $form.attr('action'),
+                    method: 'POST',
+                    data: $form.serialize(),
+                    beforeSend: () => $btn.prop('disabled', true),
+                    success: function(res) {
+                        $modal.modal('hide');
+                        toastr.success(res.message);
+                        setTimeout(() => window.location.reload(), 1500);
+                    },
+                    error: function(xhr) {
+                        let msg = 'Something went wrong!';
+                        const json = xhr.responseJSON;
+                        if (json && json.errors) {
+                            msg = Object.values(json.errors)[0][0];
+                        } else if (json && json.message) {
+                            msg = json.message;
+                        }
+                        toastr.error(msg);
+                        $btn.prop('disabled', false);
+                    }
+                });
+            });
+        });
     </script>
 @endsection
