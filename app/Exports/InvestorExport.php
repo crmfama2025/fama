@@ -31,7 +31,8 @@ class InvestorExport implements FromCollection, WithHeadings
             'countryOfResidence',
             'payoutBatch',
             'referral',
-            'investorBanks',
+            'investorBanks.bankMaster',
+            'primaryBank.bankMaster',
         ]);
 
         $search = trim((string) $this->search);
@@ -83,15 +84,19 @@ class InvestorExport implements FromCollection, WithHeadings
                                 'investor_beneficiary',
                                 'like',
                                 "%{$search}%"
-                            )->orWhere(
-                                'investor_bank_name',
-                                'like',
-                                "%{$search}%"
-                            )->orWhere(
-                                'investor_iban',
-                                'like',
-                                "%{$search}%"
-                            );
+                            )
+                                ->orWhere(
+                                    'investor_iban',
+                                    'like',
+                                    "%{$search}%"
+                                )
+                                ->orWhereHas('bankMaster', function ($master) use ($search) {
+                                    $master->where(
+                                        'investor_bank_name',
+                                        'like',
+                                        "%{$search}%"
+                                    );
+                                });
                         });
                     })
                     ->orWhereHas('referral', function ($related) use ($search) {
@@ -135,11 +140,11 @@ class InvestorExport implements FromCollection, WithHeadings
                 'Country of Residence' => $investor->countryOfResidence?->nationality_name,
                 'Batch Name' => $investor->payoutBatch
                     ? 'Batch ' . $investor->payout_batch_id .
-                        ' (' . $investor->payoutBatch->batch_name . ')'
+                    ' (' . $investor->payoutBatch->batch_name . ')'
                     : '',
                 'Payment Mode' => $investor->paymentMode?->payment_mode_name,
                 'Investor Beneficiary' => $bank?->investor_beneficiary,
-                'Investor Bank Name' => $bank?->investor_bank_name,
+                'Investor Bank Name' => $bank?->bankMaster?->investor_bank_name,
                 'Investor IBAN' => $bank?->investor_iban,
                 'Referral' => $investor->referral?->investor_name,
                 'Total no of Investments' => $investor->total_no_of_investments,

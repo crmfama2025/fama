@@ -29,7 +29,7 @@ class InvestorBankRepository
 
     public function getByInvestor($investorData)
     {
-        return InvestorBank::where($investorData)->get();
+        return InvestorBank::with('bankMaster')->where($investorData)->get();
     }
 
     public function create($data)

@@ -161,7 +161,7 @@ class InvestorPaymentDistributionRepository
 
                 'investor.paymentMode',
 
-                'investor.primaryBank',
+                'investor.primaryBank.bankMaster',
 
                 'investment:id,investment_code,company_id,payout_batch_id,terminate_status,next_profit_release_date,next_referral_commission_release_date,termination_date',
 
