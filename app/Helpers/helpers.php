@@ -630,14 +630,22 @@ function contractStatusClass($contract_status)
     elseif ($contract_status == 9) return 'badge badge-danger text-white';
 }
 
-function statusCount($status)
-{
-    $repository = app(ContractRepository::class);
+// function statusCount($status)
+// {
+//     $repository = app(ContractRepository::class);
 
-    $filter = [
-        'search' => contractStatusName($status)
-    ];
-    return $repository->getQuery($filter)->count();
+//     $filter = [
+//         'search' => contractStatusName($status)
+//     ];
+//     return $repository->getQuery($filter)->count();
+// }
+function statusCount($status): int
+{
+    return app(ContractRepository::class)
+        ->getQuery()
+        ->where('contracts.contract_status', $status)
+        ->distinct()
+        ->count('contracts.id');
 }
 function getAgreementExpiringCounts()
 {
