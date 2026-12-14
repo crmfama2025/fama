@@ -3,6 +3,7 @@
 use App\Http\Controllers\AgreementController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\BankController;
+use App\Http\Controllers\InvestorBankController;
 use App\Http\Controllers\PayableClearingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContractController;
@@ -75,6 +76,7 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::resource('property', PropertyController::class);
     Route::resource('vendors', VendorController::class);
     Route::resource('bank', BankController::class);
+    Route::resource('investor_bank', InvestorBankController::class);
     Route::resource('installment', InstallmentController::class);
     Route::resource('payment_mode', PaymentModeController::class);
     Route::resource('nationality', NationalityController::class);
@@ -126,6 +128,10 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::get('bank-list', [BankController::class, 'getBanks'])->name('bank.list');
     Route::get('export-bank', [BankController::class, 'exportBanks'])->name('bank.export');
     Route::post('import-bank', [BankController::class, 'importBank'])->name('import.bank');
+
+    Route::get('bank-list', [InvestorBankController::class, 'getBanks'])->name('bank.list');
+    Route::get('export-bank', [InvestorBankController::class, 'exportBanks'])->name('bank.export');
+    Route::post('import-bank', [InvestorBankController::class, 'importBank'])->name('import.bank');
 
     Route::get('installment-list', [InstallmentController::class, 'getInstallments'])->name('installment.list');
     Route::get('export-installment', [InstallmentController::class, 'exportInstallments'])->name('installment.export');
@@ -262,6 +268,8 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::get('investments/investment-soa', [InvesmentSOAController::class, 'index'])->name('investment-soa.list');
     Route::get('investments/investment-soa/data', [InvesmentSOAController::class, 'getData'])->name('investment-soa.data');
     Route::get('investments/breakdown', [InvestmentController::class, 'getInvestmentBreakdown'])->name('investment.breakdown');
+    Route::post('investment/{investment}/profit-records/amounts', [InvestmentController::class, 'updateProfitRecordAmounts'])
+        ->name('investment.profit-records.update-amounts');
 
 
     Route::get('/send-test-template', function () {

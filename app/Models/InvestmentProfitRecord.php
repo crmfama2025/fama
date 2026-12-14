@@ -122,4 +122,27 @@ class InvestmentProfitRecord extends Model
     {
         return Carbon::parse($value)->format('d-m-Y');
     }
+    public function scopeUnreleased(Builder $query): Builder
+    {
+        return $query
+            ->where('release_status', 'pending')
+            ->where(function (Builder $q) {
+                $q->whereNull('released_total_amount')
+                    ->orWhere('released_total_amount', 0);
+            })
+            // lock only if the payout is processed or has any payment made
+            ->whereDoesntHave('investorPayouts', function (Builder $payout) {
+                $payout->where(function (Builder $p) {
+                    $p->where('is_processed', 1)
+                        ->orWhereHas('latestPaymentDistribution');
+                });
+            });
+    }
+
+    public function scopeForRenewal(Builder $query, int $renewalCount): Builder
+    {
+        return $renewalCount === 0
+            ? $query->where(fn($q) => $q->whereNull('renewal_count')->orWhere('renewal_count', 0))
+            : $query->where('renewal_count', $renewalCount);
+    }
 }

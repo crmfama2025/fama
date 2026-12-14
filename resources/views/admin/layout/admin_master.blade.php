@@ -322,6 +322,15 @@
                                             </a>
                                         </li>
                                     @endif
+                                    @if (Gate::any(['Investor_Bank', 'investor_bank.add', 'investor_bank.view', 'investor_bank.edit', 'investor_bank.delete']))
+                                        <li class="nav-item">
+                                            <a href="{{ route('investor_bank.index') }}"
+                                                class="nav-link {{ request()->is('investor_bank*') ? 'active' : '' }}">
+                                                <i class="far fa-circle nav-icon"></i>
+                                                <p>Investor Bank</p>
+                                            </a>
+                                        </li>
+                                    @endif
                                     @if (Gate::any(['Installments', 'installments.add', 'installments.view', 'installments.edit', 'installments.delete']))
                                         <li class="nav-item">
                                             <a href="{{ route('installment.index') }}"
