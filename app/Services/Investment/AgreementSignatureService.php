@@ -344,9 +344,12 @@ logEvent
         //     'Variable5' => $signLink,
         // ];
         // $response = $this->whatsApp->sendTemplateById($payload);
-        $templateName = $isResign
-            ? 'investor_signature_mismatch_template_enar_both'
-            : 'investor_signature_template_enar_both';
+        // $templateName = $isResign
+        //     ? 'investor_signature_mismatch_template_enar_both'
+        //     : 'investor_signature_template_enar_both';
+            $templateName = $isResign
+            ? 'investor_signature_mismatch_template_enar_new'
+            : 'investor_signature_template_enar_both_new';
 
         $payload = $this->whatsApp->buildPayload($recipient, $templateName, [
             'investorName'   => $variables['investor_name'],
