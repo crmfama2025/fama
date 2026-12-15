@@ -524,4 +524,53 @@ class TenantChequeRepository
 
         return $query->orderBy('id', 'desc');
     }
+    public function getLossDiscountQuery(array $filters = []): Builder
+    {
+        $permittedCompanyIds = getUserPermittedCompanyIds(auth()->id(), 'finance.receivable_cheque_clearing');
+
+        $query = ClearedReceivable::query()
+            ->with([
+                'paidBy:id,first_name,last_name',
+                'agreementPaymentDetail',
+                'agreementPaymentDetail.agreement.tenant',
+                'agreementPaymentDetail.agreement.company',
+                'agreementPaymentDetail.agreement.contract',
+                'agreementPaymentDetail.agreement.contract.property',
+                'agreementPaymentDetail.agreementUnit.contractUnitDetail',
+                'agreementPaymentDetail.agreementUnit.contractSubunitDetail',
+            ])
+            ->whereIn('loss_or_discount', [1, 2])
+            ->whereHas('agreementPaymentDetail.agreement', function ($q) use ($permittedCompanyIds) {
+                $q->whereIn('company_id', $permittedCompanyIds);
+            });
+
+        if (!empty($filters['company_id'])) {
+            $query->whereHas('agreementPaymentDetail.agreement', fn($q) => $q->where('company_id', $filters['company_id']));
+        }
+
+        if (!empty($filters['type'])) {
+            $query->where('loss_or_discount', $filters['type']);
+        }
+
+        if (!empty($filters['date_from']) && !empty($filters['date_to'])) {
+            $query->whereBetween('paid_date', [
+                Carbon::createFromFormat('d-m-Y', $filters['date_from'])->format('Y-m-d'),
+                Carbon::createFromFormat('d-m-Y', $filters['date_to'])->format('Y-m-d'),
+            ]);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+
+            $query->where(function ($q) use ($search) {
+                $q->whereRaw('CAST(paid_amount AS CHAR) LIKE ?', ["%{$search}%"])
+                    ->orWhere('payment_remarks', 'like', "%{$search}%")
+                    ->orWhereHas('agreementPaymentDetail.agreement.tenant', fn($q2) => $q2->where('tenant_name', 'like', "%{$search}%"))
+                    ->orWhereHas('agreementPaymentDetail.agreement.contract', fn($q2) => $q2->where('project_number', 'like', "%{$search}%"))
+                    ->orWhereHas('agreementPaymentDetail.agreement.contract.property', fn($q2) => $q2->where('property_name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query->orderByDesc('cleared_receivables.id');
+    }
 }

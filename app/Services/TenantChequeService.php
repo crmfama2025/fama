@@ -1396,140 +1396,246 @@ class TenantChequeService
     }
 
 
-public function exportReceivables(array $filters = []): StreamedResponse
-{
-    $filename = 'receivables-' . now()->format('Y-m-d-His') . '.csv';
+    public function exportReceivables(array $filters = []): StreamedResponse
+    {
+        $filename = 'receivables-' . now()->format('Y-m-d-His') . '.csv';
 
-    return response()->streamDownload(function () use ($filters) {
+        return response()->streamDownload(function () use ($filters) {
 
-        set_time_limit(0);
+            set_time_limit(0);
 
-        $output = fopen('php://output', 'wb');
+            $output = fopen('php://output', 'wb');
 
-        if ($output === false) {
-            throw new RuntimeException('Unable to open CSV output stream.');
-        }
-
-        // UTF-8 BOM for Excel
-        fwrite($output, "\xEF\xBB\xBF");
-
-        // Headings
-        fputcsv($output, [
-            'Tenant Name',
-            'Tenant Email',
-            'Tenant Mobile',
-            'Project Number',
-            'Company Name',
-            'Contract Type',
-            'Business Type',
-            'Property',
-            'Area',
-            'Locality',
-            'Unit Number',
-            'Payment Date',
-            'Paid Date',
-            'Payment Amount',
-            'Paid Amount',
-            'Pending Amount',
-            'Payment Mode',
-            'Bank',
-            'Cheque Number',
-            'Status',
-            'Receivable Cleared By',
-            'Transaction Type'
-        ]);
-
-        // Get query without executing it
-        $query = $this->tenantChequeRepository->getReportQuery($filters);
-
-        $count = 0;
-
-        // Process records in batches of 1000
-        $query->chunkById(1000, function ($rows) use ($output, &$count) {
-
-            foreach ($rows as $row) {
-
-                $detail = $row->agreementPaymentDetail;
-                $agreement = $detail?->agreement;
-                $contract = $agreement?->contract;
-
-                // Company Name
-                $companyName = $row->company?->company_name
-                    ?? $row->paidCompany?->company_name
-                    ?? $agreement?->company?->company_name
-                    ?? $contract?->company?->company_name
-                    ?? '-';
-
-                // Cleared By
-                $paidBy = trim(
-                    ($row->paidBy?->first_name ?? '') . ' ' .
-                    ($row->paidBy?->last_name ?? '')
-                );
-
-                // Status
-                $status = match ((int) $detail?->is_payment_received) {
-                    0 => 'Pending',
-                    1 => 'Paid',
-                    2 => 'Partially Paid',
-                    default => '-',
-                };
-
-                // Transaction Type
-                $transactionType = match ((int) $row->transaction_type) {
-                    1 => 'Termination Receivable',
-                    2 => 'Termination Payback',
-                    3 => 'Run Away',
-                    default => 'Receivable',
-                };
-
-                fputcsv($output, [
-                    $agreement?->tenant?->tenant_name ?? '-',
-                    $agreement?->tenant?->tenant_email ?? '-',
-                    $agreement?->tenant?->tenant_mobile ?? '-',
-                    $contract?->project_number ?? '-',
-                    $companyName,
-                    $contract?->contract_type?->contract_type ?? '-',
-                    $contract?->contract_unit?->business_type() ?? '-',
-                    $contract?->property?->property_name ?? '-',
-                    $contract?->area?->area_name ?? '-',
-                    $contract?->locality?->locality_name ?? '-',
-                    $detail?->agreementUnit?->contractUnitDetail?->unit_number ?? '-',
-                    $detail?->payment_date
-                        ? Carbon::parse($detail->payment_date)->format('d-m-Y')
-                        : '-',
-                    $row->paid_date
-                        ? Carbon::parse($row->paid_date)->format('d-m-Y')
-                        : '-',
-                    $detail?->payment_amount ?? 0,
-                    $row->paid_amount ?? 0,
-                    $row->pending_amount ?? 0,
-                    $detail?->paymentMode?->payment_mode_name ?? '-',
-                    $detail?->bank?->bank_name ?? '-',
-                    $detail?->cheque_number ?? '-',
-                    $status,
-                    $paidBy ?: '-',
-                    $transactionType,
-                ]);
-
-                $count++;
-
-                // Flush every 500 records
-                if ($count % 500 === 0) {
-                    fflush($output);
-                    flush();
-                }
+            if ($output === false) {
+                throw new RuntimeException('Unable to open CSV output stream.');
             }
 
-        }, 'cleared_receivables.id', 'id');
+            // UTF-8 BOM for Excel
+            fwrite($output, "\xEF\xBB\xBF");
 
-        fclose($output);
+            // Headings
+            fputcsv($output, [
+                'Tenant Name',
+                'Tenant Email',
+                'Tenant Mobile',
+                'Project Number',
+                'Company Name',
+                'Contract Type',
+                'Business Type',
+                'Property',
+                'Area',
+                'Locality',
+                'Unit Number',
+                'Payment Date',
+                'Paid Date',
+                'Payment Amount',
+                'Paid Amount',
+                'Pending Amount',
+                'Payment Mode',
+                'Bank',
+                'Cheque Number',
+                'Status',
+                'Receivable Cleared By',
+                'Transaction Type'
+            ]);
 
-    }, $filename, [
-        'Content-Type' => 'text/csv; charset=UTF-8',
-        'Cache-Control' => 'no-store, no-cache',
-        'X-Accel-Buffering' => 'no',
-    ]);
-}
+            // Get query without executing it
+            $query = $this->tenantChequeRepository->getReportQuery($filters);
+
+            $count = 0;
+
+            // Process records in batches of 1000
+            $query->chunkById(1000, function ($rows) use ($output, &$count) {
+
+                foreach ($rows as $row) {
+
+                    $detail = $row->agreementPaymentDetail;
+                    $agreement = $detail?->agreement;
+                    $contract = $agreement?->contract;
+
+                    // Company Name
+                    $companyName = $row->company?->company_name
+                        ?? $row->paidCompany?->company_name
+                        ?? $agreement?->company?->company_name
+                        ?? $contract?->company?->company_name
+                        ?? '-';
+
+                    // Cleared By
+                    $paidBy = trim(
+                        ($row->paidBy?->first_name ?? '') . ' ' .
+                            ($row->paidBy?->last_name ?? '')
+                    );
+
+                    // Status
+                    $status = match ((int) $detail?->is_payment_received) {
+                        0 => 'Pending',
+                        1 => 'Paid',
+                        2 => 'Partially Paid',
+                        default => '-',
+                    };
+
+                    // Transaction Type
+                    $transactionType = match ((int) $row->transaction_type) {
+                        1 => 'Termination Receivable',
+                        2 => 'Termination Payback',
+                        3 => 'Run Away',
+                        default => 'Receivable',
+                    };
+
+                    fputcsv($output, [
+                        $agreement?->tenant?->tenant_name ?? '-',
+                        $agreement?->tenant?->tenant_email ?? '-',
+                        $agreement?->tenant?->tenant_mobile ?? '-',
+                        $contract?->project_number ?? '-',
+                        $companyName,
+                        $contract?->contract_type?->contract_type ?? '-',
+                        $contract?->contract_unit?->business_type() ?? '-',
+                        $contract?->property?->property_name ?? '-',
+                        $contract?->area?->area_name ?? '-',
+                        $contract?->locality?->locality_name ?? '-',
+                        $detail?->agreementUnit?->contractUnitDetail?->unit_number ?? '-',
+                        $detail?->payment_date
+                            ? Carbon::parse($detail->payment_date)->format('d-m-Y')
+                            : '-',
+                        $row->paid_date
+                            ? Carbon::parse($row->paid_date)->format('d-m-Y')
+                            : '-',
+                        $detail?->payment_amount ?? 0,
+                        $row->paid_amount ?? 0,
+                        $row->pending_amount ?? 0,
+                        $detail?->paymentMode?->payment_mode_name ?? '-',
+                        $detail?->bank?->bank_name ?? '-',
+                        $detail?->cheque_number ?? '-',
+                        $status,
+                        $paidBy ?: '-',
+                        $transactionType,
+                    ]);
+
+                    $count++;
+
+                    // Flush every 500 records
+                    if ($count % 500 === 0) {
+                        fflush($output);
+                        flush();
+                    }
+                }
+            }, 'cleared_receivables.id', 'id');
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+    public function getLossDiscountDataTable(array $filters = [])
+    {
+        $query = $this->tenantChequeRepository->getLossDiscountQuery($filters);
+
+        return datatables()
+            ->eloquent($query)
+            ->addIndexColumn()
+            ->addColumn('project_number', fn($row) => 'P - ' . ($row->agreementPaymentDetail?->agreement?->contract?->project_number ?? '-'))
+            ->addColumn('company_name', fn($row) => $row->agreementPaymentDetail?->agreement?->company?->company_name ?? '-')
+            ->addColumn('tenant_name', fn($row) => $row->agreementPaymentDetail?->agreement?->tenant?->tenant_name ?? '-')
+            ->addColumn('property_name', fn($row) => $row->agreementPaymentDetail?->agreement?->contract?->property?->property_name ?? '-')
+            ->addColumn('unit_number', function ($row) {
+                $unit = $row->agreementPaymentDetail?->agreementUnit;
+                if (!$unit?->contractUnitDetail) {
+                    return '-';
+                }
+                return $unit->contractUnitDetail->unit_number
+                    . ($unit->contractSubunitDetail ? ' - ' . $unit->contractSubunitDetail->subunit_no : '');
+            })
+            ->addColumn('due_date', fn($row) => $row->agreementPaymentDetail?->payment_date
+                ? Carbon::parse($row->agreementPaymentDetail->payment_date)->format('d-m-Y') : '-')
+            ->addColumn('type', fn($row) => $row->loss_or_discount == 1
+                ? '<span class="badge bg-danger">Loss</span>'
+                : '<span class="badge bg-primary">Discount</span>')
+            ->addColumn('amount', fn($row) => number_format((float) $row->paid_amount, 2))
+            ->addColumn('date', fn($row) => $row->paid_date ? Carbon::parse($row->paid_date)->format('d-m-Y') : '-')
+            ->addColumn('remarks', fn($row) => $row->payment_remarks ?: '-')
+            ->addColumn('added_by', fn($row) => $row->paidBy
+                ? trim($row->paidBy->first_name . ' ' . $row->paidBy->last_name) : '-')
+            ->addColumn('action', function ($row) {
+                $companyId = $row->agreementPaymentDetail?->agreement?->company_id;
+
+                // if (auth()->user()->hasAnyPermission(['finance.revert_loss_discount'], $companyId)) {
+                return '<button type="button" class="btn btn-warning btn-sm revertLossDiscountBtn"
+                            data-id="' . $row->agreement_payment_details_id . '"
+                            data-cleared-id="' . $row->id . '">
+                            <i class="fas fa-undo"></i> Revert
+                        </button>';
+                // }
+                return '-';
+            })
+            ->rawColumns(['type', 'action'])
+            ->toJson();
+    }
+    public function revertLossDiscount(int $paymentDetailId, ?int $clearedId = null)
+    {
+        return DB::transaction(function () use ($paymentDetailId, $clearedId) {
+
+            $payment = AgreementPaymentDetail::where('id', $paymentDetailId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Find the loss/discount record to revert (specific one, or the latest)
+            $record = ClearedReceivable::where('agreement_payment_details_id', $paymentDetailId)
+                ->whereIn('loss_or_discount', [1, 2])
+                ->when($clearedId, fn($q) => $q->where('id', $clearedId))
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$record) {
+                throw new \Exception('No loss/discount record found to revert.');
+            }
+
+            // Soft delete (your model's deleting hook stores deleted_by)
+            $record->delete();
+
+            // Remaining loss/discount records after the revert
+            $remainingLD = ClearedReceivable::where('agreement_payment_details_id', $paymentDetailId)
+                ->whereIn('loss_or_discount', [1, 2])
+                ->orderByDesc('id')
+                ->get();
+
+            // Everything still received/adjusted against this installment
+            $received = (float) ClearedReceivable::where('agreement_payment_details_id', $paymentDetailId)
+                ->sum('paid_amount');
+
+            $pending = max(0, round((float) $payment->payment_amount - $received, 2));
+
+            if ($received <= 0) {
+                $status = 0;           // Pending
+            } elseif ($pending > 0) {
+                $status = 2;           // Partially paid
+            } else {
+                $status = 1;           // Paid
+            }
+
+            $last = $remainingLD->first();
 
 
+            $payment->update([
+                'is_payment_received'   => $status,
+                'loss_discount_amount'  => $remainingLD->sum('paid_amount') ?: 0,
+                'loss_or_discount'      => $last?->loss_or_discount ?? 0,
+                'loss_discount_date'    => $last?->paid_date,
+                'loss_discount_remarks' => $last?->payment_remarks,
+                'loss_or_discounted_by' => $last?->paid_by,
+            ]);
+
+            // Update parent agreement payment status
+            $totalStatus = checkAgreementPayment($payment->agreement_payment_id);
+
+            AgreementPayment::where('id', $payment->agreement_payment_id)->update([
+                'has_payment_received'       => $received > 0 ? 1 : 0,
+                'has_payment_fully_received' => $totalStatus,
+            ]);
+
+            return true;
+        });
+    }
 }

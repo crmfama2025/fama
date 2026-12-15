@@ -124,7 +124,7 @@ class ReceivablesClearingController extends Controller
     }
     public function receivableReport()
     {
-         $companies = $this->companyService->getWithIndustry('finance', 'receivable_cheque_clearing');
+        $companies = $this->companyService->getWithIndustry('finance', 'receivable_cheque_clearing');
         return view('admin.finance.tenant-cheque-clearing-report', compact('companies'));
     }
     public function receivableReportList(Request $request)
@@ -401,6 +401,44 @@ class ReceivablesClearingController extends Controller
                 'success' => false,
                 'message' => $e->getMessage()
             ], 500);
+        }
+    }
+    public function lossDiscountPage()
+    {
+        $title = 'Loss / Discount List';
+        $companies = $this->companyService->getWithIndustry('finance', 'receivable_cheque_clearing');
+
+        return view('admin.finance.receivable-loss-discount-list', compact('title', 'companies'));
+    }
+
+    public function lossDiscountList(Request $request)
+    {
+        if ($request->ajax()) {
+            $filters = [
+                'search'     => $request->search['value'] ?? null,
+                'company_id' => $request->company_id,
+                'type'       => $request->type,       // 1 = loss, 2 = discount
+                'date_from'  => $request->date_from,
+                'date_to'    => $request->date_to,
+            ];
+
+            return $this->tenantChequeService->getLossDiscountDataTable($filters);
+        }
+    }
+
+    public function revertLossDiscount(Request $request)
+    {
+        $request->validate([
+            'id'         => 'required|integer|exists:agreement_payment_details,id',
+            'cleared_id' => 'nullable|integer|exists:cleared_receivables,id',
+        ]);
+
+        try {
+            $this->tenantChequeService->revertLossDiscount((int) $request->id, $request->cleared_id);
+
+            return response()->json(['success' => true, 'message' => 'Loss/Discount reverted successfully.']);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 }
