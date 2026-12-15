@@ -162,9 +162,11 @@
                                             class="btn btn-outline-maroon float-right mr-1"><i class="fas fa-book"></i>
                                             View
                                             Report</a>
-                                        <a href="{{ route('payable.discount.list') }}" class="btn btn-warning float-right mr-1">
-                                            <i class="fas fa-percent"></i> Discount List
-                                        </a>
+                                        @if (count(getUserPermittedCompanyIds(auth()->id(), 'finance.payable_discount_revert')) > 0)
+                                            <a href="{{ route('payable.discount.list') }}" class="btn btn-warning float-right mr-1">
+                                                <i class="fas fa-percent"></i> Discount List
+                                            </a>
+                                        @endif
                                     </div>
                                     <div class="card-body">
                                         {{-- <div class="d-flex justify-content-center">

@@ -1662,7 +1662,7 @@ function getSubModuleArray()
         'payable_cheque_clearing',
         'receivable_cheque_clearing',
         'receivable_loss_discount_revert',
-        'payable_dicount_revert',
+        'payable_discount_revert',
         'submit_pending',
         'soa',
         'referrals',

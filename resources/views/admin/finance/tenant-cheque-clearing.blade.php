@@ -371,10 +371,12 @@
                                         <a href="{{ route('finance.receivables.allocations-report') }}" target="_blank"
                                             class="btn btn-outline-maroon float-right mx-1 btn-flat"
                                             title="View Report"><i class="fa fa-book mr-1"></i>Allocations Report</a>
-                                        <a href="{{ route('finance.receivables.loss-discount') }}" 
-                                            class="btn btn-warning float-right mx-1 btn-flat" title="Loss / Discount List">
-                                            <i class="fa fa-percentage mr-1"></i>Loss / Discount List
-                                        </a>
+                                        @if (count(getUserPermittedCompanyIds(auth()->id(), 'finance.receivable_loss_discount_revert')) > 0)
+                                            <a href="{{ route('finance.receivables.loss-discount') }}" 
+                                                class="btn btn-warning float-right mx-1 btn-flat" title="Loss / Discount List">
+                                                <i class="fa fa-percentage mr-1"></i>Loss / Discount List
+                                            </a>
+                                        @endif
                                     </div>
                                     <div class="card-body">
 
