@@ -35,7 +35,7 @@ class DistributePendingExport implements FromCollection, WithHeadings, ShouldAut
         $query = InvestorPayout::query()
             ->with([
                 'investor.paymentMode',
-                'investor.primaryBank',
+                'investor.primaryBank.bankMaster',
                 'investment.company',
             ])
             ->whereColumn(
@@ -262,8 +262,9 @@ class DistributePendingExport implements FromCollection, WithHeadings, ShouldAut
         }
 
         if ((int) $mode->id === 2) {
-            return $mode->payment_mode_name . ' - '
-                . ($investor->primaryBank->investor_bank_name ?? '-');
+            $bankName = $investor->primaryBank?->bankMaster?->investor_bank_name ?? '-';
+
+            return $mode->payment_mode_name . ' - ' . $bankName;
         }
 
         return '-';

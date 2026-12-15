@@ -169,7 +169,7 @@ class InvestmentReportService
                 }
 
                 if ($investor->paymentMode->id == 2) {
-                    $bankName = $investor->primaryBank->investor_bank_name ?? '-';
+                    $bankName = $investor->primaryBank?->bankMaster?->investor_bank_name ?? '-';
                     return $investor->paymentMode->payment_mode_name . ' - ' . $bankName;
                 }
 
@@ -305,7 +305,7 @@ class InvestmentReportService
                     $paymentMode = $investor->paymentMode->payment_mode_name;
                 } elseif ($investor->paymentMode->id == 2) {
 
-                    $bankName = $investor->primaryBank->investor_bank_name ?? '-';
+                    $bankName = $investor->primaryBank?->bankMaster?->investor_bank_name ?? '-';
 
                     $paymentMode =
                         $investor->paymentMode->payment_mode_name .

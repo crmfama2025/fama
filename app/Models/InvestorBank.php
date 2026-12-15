@@ -38,4 +38,9 @@ class InvestorBank extends Model
     {
         return $this->belongsTo(Investor::class);
     }
+
+    public function bankMaster()
+    {
+        return $this->belongsTo(InvestorBankMaster::class, 'investor_bank_name')->withTrashed();
+    }
 }

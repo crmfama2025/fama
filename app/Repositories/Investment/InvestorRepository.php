@@ -136,7 +136,8 @@ class InvestorRepository
                 'countryOfResidence',
                 'payoutBatch',
                 'referral',
-                'investorBanks',
+                'investorBanks.bankMaster',
+                'primaryBank.bankMaster',
                 'addedBy',
             ]);
 
@@ -205,21 +206,24 @@ class InvestorRepository
                 })
                 ->orWhereHas('investorBanks', function ($related) use ($search) {
                     $related->where(function ($bankQuery) use ($search) {
+
                         $bankQuery->where(
                             'investor_beneficiary',
                             'like',
                             "%{$search}%"
                         )
                             ->orWhere(
-                                'investor_bank_name',
-                                'like',
-                                "%{$search}%"
-                            )
-                            ->orWhere(
                                 'investor_iban',
                                 'like',
                                 "%{$search}%"
-                            );
+                            )
+                            ->orWhereHas('bankMaster', function ($master) use ($search) {
+                                $master->where(
+                                    'investor_bank_name',
+                                    'like',
+                                    "%{$search}%"
+                                );
+                            });
                     });
                 })
                 ->orWhereHas('referral', function ($related) use ($search) {
@@ -241,9 +245,12 @@ class InvestorRepository
 
     public function getInvestorsWithDetails()
     {
-        $investors = Investor::with('payoutBatch', 'investorBanks', 'referral')
-            // ->where('status', 1)
-            ->get();
+        $investors = Investor::with([
+            'payoutBatch',
+            'investorBanks.bankMaster',
+            'primaryBank.bankMaster',
+            'referral',
+        ])->get();
 
         return $investors;
     }

@@ -258,9 +258,9 @@ class InvestmentContractService
 
             // Beneficiary
             '{beneficiary_name_eng}'     => $investorData->investorBanks[0]->investor_beneficiary,
-            '{beneficiary_bankname_eng}' => $investorData->investorBanks[0]->investor_bank_name,
+            '{beneficiary_bankname_eng}' => $investorData->investorBanks[0]->bankMaster?->investor_bank_name,
             '{beneficiary_name_ar}'      => $investorData->investorBanks[0]->investor_beneficiary_arabic,
-            '{beneficiary_bankname_ar}'  => $investorData->investorBanks[0]->investor_bank_name_arabic,
+            '{beneficiary_bankname_ar}'  => $investorData->investorBanks[0]->bankMaster?->investor_bank_name_arabic,
             '{beneficiary_iban}'         => $investorData->investorBanks[0]->investor_iban,
 
             // company data
@@ -737,12 +737,12 @@ class InvestmentContractService
                         <tr>
                             <td width='50%' style='border:1px solid #ccc;'>
                                 <div class='english'>
-                                    <p class='marginClass text-sm'>Beneficiary Bank Name: {$inv->investorBank->investor_bank_name}</p>
+                                    <p class='marginClass text-sm'>Beneficiary Bank Name: {$inv->investorBank?->bankMaster?->investor_bank_name}</p>
                                 </div>
                             </td>
                             <td width='50%' style='border:1px solid #ccc;'>
                                 <div class='arabic'>
-                                    <p class='marginClass text-sm'>البنك المستفيد: {$inv->investorBank->investor_bank_name_arabic}</p>
+                                    <p class='marginClass text-sm'>البنك المستفيد: {$inv->investorBank?->bankMaster?->investor_bank_name_arabic}</p>
                                 </div>
                             </td>
                         </tr>
@@ -1254,9 +1254,9 @@ class InvestmentContractService
             '{clause_five}' => $clauseFive,
 
             '{beneficiary_name_eng}'     => $investorData->investorBanks[0]->investor_beneficiary,
-            '{beneficiary_bankname_eng}' => $investorData->investorBanks[0]->investor_bank_name,
+            '{beneficiary_bankname_eng}' => $investorData->investorBanks[0]->bankMaster?->investor_bank_name,
             '{beneficiary_name_ar}'      => $investorData->investorBanks[0]->investor_beneficiary_arabic,
-            '{beneficiary_bankname_ar}'  => $investorData->investorBanks[0]->investor_bank_name_arabic,
+            '{beneficiary_bankname_ar}'  => $investorData->investorBanks[0]->bankMaster?->investor_bank_name_arabic,
             '{beneficiary_iban}'         => $investorData->investorBanks[0]->investor_iban,
 
             '{inv_profit_perc}'     => $InvestorProfitPerctext . $InvestorProfitPerc,

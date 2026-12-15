@@ -239,8 +239,8 @@
                                                         <td>{{ $loop->iteration }}</td>
                                                         <td>{{ $investorBank->banking_region == 1 ? 'Local' : 'International' }}
                                                         </td>
-                                                        <td>{{ $investorBank->investor_bank_name }}</td>
-                                                        <td>{{ $investorBank->investor_bank_name_arabic }}</td>
+                                                        <td>{{ $investorBank->bankMaster?->investor_bank_name ?? '-' }}</td>
+                                                        <td>{{ $investorBank->bankMaster?->investor_bank_name_arabic ?? $investorBank->investor_bank_name_arabic }}</td>
                                                         <td>{{ $investorBank->investor_beneficiary }}</td>
                                                         <td>{{ $investorBank->investor_beneficiary_arabic }}</td>
                                                         <td>{{ $investorBank->investor_iban }}</td>
