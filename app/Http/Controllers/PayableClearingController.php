@@ -121,7 +121,7 @@ class PayableClearingController extends Controller
                 'search' => $request->search['value'] ?? null,
                 'filter' => $filterData,
             ];
-         
+
 
             return $this->payableClear->getClearedList($filters);
         }
@@ -220,6 +220,38 @@ class PayableClearingController extends Controller
             return response()->json(['message' => 'Discount saved successfully.']);
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+    public function discountList()
+    {
+        $companies = $this->companyService->getAll();
+        return view('admin.finance.payable-discount-list', compact('companies'));
+    }
+
+    public function getDiscountData(Request $request)
+    {
+        if ($request->ajax()) {
+            $filters = [
+                'search' => $request->search['value'] ?? null,
+                'filter' => [
+                    'company_id' => $request->company_id,
+                    'date_from' => dateFormatChange($request->date_from, 'Y-m-d'),
+                    'date_to'   => dateFormatChange($request->date_to, 'Y-m-d'),
+                ],
+            ];
+
+            return $this->payableClear->getDiscountedList($filters);
+        }
+    }
+
+    public function revertDiscount($id)
+    {
+        try {
+            $this->payableClear->revertDiscount((int) $id);
+
+            return response()->json(['success' => true, 'message' => 'Discount reverted successfully.']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 }

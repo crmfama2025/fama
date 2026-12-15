@@ -244,6 +244,10 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
     Route::post('finance/export-payable-pending', [PayableClearingController::class, 'exportPayablePending'])->name('payables.pending.export');
 
 
+    Route::get('finance/payable-discount-list', [PayableClearingController::class, 'discountList'])->name('payable.discount.list');
+    Route::get('finance/payable-discount-data', [PayableClearingController::class, 'getDiscountData'])->name('payable.discount.data');
+    Route::post('finance/payable-discount/{id}/revert', [PayableClearingController::class, 'revertDiscount'])->name('payable.discount.revert');
+
     Route::get('investor-list', [InvestorController::class, 'getInvestors'])->name('investor.list');
     Route::post('investor/add-investor-bank', [InvestorController::class, 'addorUpdateInvestorBank'])->name('investor.bank.save');
     Route::prefix('admin')->group(function () {
@@ -556,6 +560,14 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
         ->name('receivables.excess-amount');
     Route::get('/receivables/allocations', [ReceivablesClearingController::class, 'receivableAllocations'])
         ->name('finance.receivables.allocations-report');
+
+    Route::get('/receivables/loss-discount', [ReceivablesClearingController::class, 'lossDiscountPage'])
+        ->name('finance.receivables.loss-discount');
+    Route::get('/receivables/loss-discount/list', [ReceivablesClearingController::class, 'lossDiscountList'])
+        ->name('receivables.loss-discount.list');
+    Route::post('/receivables/loss-discount/revert', [ReceivablesClearingController::class, 'revertLossDiscount'])
+        ->name('receivable.loss-discount.revert');
+
     Route::get(
         '/receivable/data',
         [ReceivablesClearingController::class, 'receivableAllocationslist']

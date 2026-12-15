@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\ContractPayableClear;
+use App\Models\ContractPaymentDetail;
 
 class PayableClearingService
 {
@@ -492,5 +494,88 @@ class PayableClearingService
             logger('Error terminating contract payables: ' . $e->getMessage(), ['exception' => $e]);
             throw $e;
         }
+    }
+    public function getDiscountedList(array $filters)
+    {
+        $query = $this->payableClearRepo->getDiscountedData($filters);
+
+        return datatables()
+            ->of($query)
+            ->addColumn('project_number', function ($row) {
+                $number = 'P - ' . ($row->contract?->project_number ?? '-');
+                $type   = $row->contract?->contract_type?->contract_type ?? '-';
+                $badge  = match ($row->contract?->contract_type_id) {
+                    1 => 'badge badge-df',
+                    2 => 'badge badge-ff',
+                    default => 'badge badge-secondary',
+                };
+
+                return "<strong>{$number}</strong><p class='mb-0'><span class='{$badge}'>{$type}</span></p>";
+            })
+            ->addColumn('company_name', fn($row) => $row->contract?->company?->company_name ?? '-')
+            ->addColumn('vendor_name', fn($row) => $row->contract?->vendor?->vendor_name ?? '-')
+            ->addColumn('property_name', fn($row) => $row->contract?->property?->property_name ?? '-')
+            ->addColumn('due_date', fn($row) => $row->contractPaymentDetail?->payment_date ?? '-')
+            ->addColumn('composition', fn($row) => getComposition($row->contract_id, $row->contract_payment_detail_id) ?? '-')
+            ->addColumn('discount_date', fn($row) => $row->paid_date ?? '-')
+            ->addColumn('discount_amount', fn($row) => $row->paid_amount)
+            ->addColumn('reason', fn($row) => e($row->payment_remarks ?? '-'))
+            ->addColumn('discounted_by', fn($row) => $row->paidBy
+                ? trim($row->paidBy->first_name . ' ' . $row->paidBy->last_name) : '-')
+            ->addColumn('action', function ($row) {
+                return '<button type="button" class="btn btn-warning btn-sm revertDiscountBtn"
+                data-id="' . $row->id . '">
+                <i class="fas fa-undo"></i> Revert
+            </button>';
+            })
+            ->rawColumns(['project_number', 'action'])
+            ->toJson();
+    }
+
+    public function revertDiscount(int $clearId): void
+    {
+        DB::transaction(function () use ($clearId) {
+            $clear = ContractPayableClear::where('is_discount', 1)
+                ->lockForUpdate()
+                ->findOrFail($clearId);
+
+            $detail = ContractPaymentDetail::lockForUpdate()->findOrFail($clear->contract_payment_detail_id);
+
+            $discount = (float) $clear->getRawOriginal('paid_amount');
+
+            // remove the discount record
+            $clear->delete();
+
+            // reduce the discount total on the payment detail
+            $newDiscountTotal = max(0, round((float) $detail->getRawOriginal('discount_amount') - $discount, 4));
+
+            // recompute paid status from what is actually paid now
+            $total = (float) $detail->getRawOriginal('payment_amount');
+            $paid  = (float) ContractPayableClear::where('contract_payment_detail_id', $detail->id)
+                ->where('returned_status', 0)
+                ->sum('paid_amount');
+
+            $paidStatus = round($total - $paid, 4) <= 0 ? 1 : ($paid > 0 ? 2 : 0);
+
+            $update = [
+                'discount_amount' => $newDiscountTotal,
+                'paid_status'     => $paidStatus,
+            ];
+
+            if ($newDiscountTotal <= 0) {
+                $update += [
+                    'is_discounted'   => 0,
+                    'discount_date'   => null,
+                    'discount_reason' => null,
+                    'discounted_by'   => null,
+                ];
+            }
+
+            $detail->update($update);
+
+            $this->paymentRepo->update($detail->contract_payment_id, [
+                'has_fully_paid' => $paidStatus == 1 ? 1 : 0,
+            ]);
+        });
     }
 }

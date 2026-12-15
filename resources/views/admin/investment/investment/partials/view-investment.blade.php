@@ -441,22 +441,34 @@
                                                      $old = data_get($change, 'old', '-');
                                                      $new = data_get($change, 'new', '-');
 
-                                                     if ($field === 'maturity_date') {
-                                                         $old =
-                                                             $old !== '-' && $old
-                                                                 ? \Carbon\Carbon::parse($old)->format('d/m/Y')
-                                                                 : '-';
+                                                    //  if ($field === 'maturity_date') {
+                                                    //      $old =
+                                                    //          $old !== '-' && $old
+                                                    //              ? \Carbon\Carbon::parse($old)->format('d/m/Y')
+                                                    //              : '-';
 
-                                                         $new =
-                                                             $new !== '-' && $new
-                                                                 ? \Carbon\Carbon::parse($new)->format('d/m/Y')
-                                                                 : '-';
-                                                     }
+                                                    //      $new =
+                                                    //          $new !== '-' && $new
+                                                    //              ? \Carbon\Carbon::parse($new)->format('d/m/Y')
+                                                    //              : '-';
+                                                    //  }
+                                                    $label = str_replace('_', ' ', $field);
+
+                                                    if ($field === 'maturity_date') {
+                                                        $old = $old !== '-' && $old ? \Carbon\Carbon::parse($old)->format('d/m/Y') : '-';
+                                                        $new = $new !== '-' && $new ? \Carbon\Carbon::parse($new)->format('d/m/Y') : '-';
+                                                    }
+
+                                                    if ($field === 'profit_interval_id') {
+                                                        $label = 'Profit Interval';
+                                                        $old = $profitIntervals->get($old, $old);
+                                                        $new = $profitIntervals->get($new, $new);
+                                                    }
                                                  @endphp
 
                                                  <tr>
                                                      <td class="text-capitalize">
-                                                         {{ str_replace('_', ' ', $field) }}
+                                                         {{ str_replace('_', ' ', $label) }}
                                                      </td>
                                                      <td>{{ $old }}</td>
                                                      <td>{{ $new }}</td>
