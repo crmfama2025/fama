@@ -465,6 +465,26 @@ class ReceivableReportRepository
             $query->where('apd.payment_date', '<=', $dateTo);
         }
 
+        // Paid Date from
+        if (!empty($filters['paid_date_from'])) {
+            $dateFrom = Carbon::createFromFormat(
+                'd-m-Y',
+                $filters['paid_date_from']
+            )->format('Y-m-d');
+
+            $query->where('last_clear.paid_date', '>=', $dateFrom);
+        }
+
+        // Paid Date to
+        if (!empty($filters['paid_date_to'])) {
+            $dateTo = Carbon::createFromFormat(
+                'd-m-Y',
+                $filters['paid_date_to']
+            )->format('Y-m-d');
+
+            $query->where('last_clear.paid_date', '<=', $dateTo);
+        }
+
         // Unit
         if (!empty($filters['unit_id'])) {
             $query->where('cud.id', $filters['unit_id']);
