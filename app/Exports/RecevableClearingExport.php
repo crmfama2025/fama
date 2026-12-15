@@ -118,6 +118,24 @@ class RecevableClearingExport implements FromCollection, WithHeadings, ShouldAut
 
         // Map the results for export
         return $results->map(function ($row) {
+               $lossOrDiscount = match ((int) $row->loss_or_discount) {
+                        1 => 'Loss',
+                        2 => 'Discount',
+                        default => '-',
+                    };
+                    $lossOrDiscountAmount = $row->loss_discount_amount ?? 0;
+                     $has_excess = match ((int) $row->has_excess_amount) {
+                        0 => 'No',
+                        1 => 'Yes',
+                        default => '-',
+                    };
+                       $excessAmount = $row->excess_amount ?? 0;
+                    $actualPaymentAmount = $row->actual_payment_amount ?? "-";
+                    $loss_discount_date = $row->loss_discount_date ? Carbon::parse($row->loss_discount_date)->format('d-m-Y') : '-';
+                    $excess_date = $row->excess_date ? Carbon::parse($row->excess_date)->format('d-m-Y') : '-';
+                    $loss_discount_added_at = $row->loss_discount_added_at ? Carbon::parse($row->loss_discount_added_at)->format('d-m-Y') : '-';
+                    $loss_discount_added_by = optional($row->lossDiscountAddedBy)->first_name . ' ' . optional($row->lossDiscountAddedBy)->last_name ?? '-';
+                    $excess_added_by = optional($row->excessAddedBy)->first_name . ' ' . optional($row->excessAddedBy)->last_name ?? '-';
             return [
                 // 'ID' => $row->id,
                 // 'Agreement ID' => $row->agreement_id ?? '-',
@@ -153,6 +171,16 @@ class RecevableClearingExport implements FromCollection, WithHeadings, ShouldAut
                         : ($row->transaction_type == 3
                             ? 'Run Away'
                             : 'Receivable')),
+                'Loss or Discount'=> $lossOrDiscount,
+                'loss or discount amount'=> $lossOrDiscountAmount,
+                'Has Excess Amount'=> $has_excess,
+                'Excess Amount'=> $excessAmount,
+                'Actual Payment Amount'=> $actualPaymentAmount,
+                'Loss Discount Date'=> $loss_discount_date,
+                'Excess Date'=> $excess_date,
+                'Loss Discount Added At'=> $loss_discount_added_at,
+                'Loss Discount Added By'=> $loss_discount_added_by,
+                'Excess Added By'=> $excess_added_by,
             ];
         });
     }
@@ -187,7 +215,17 @@ class RecevableClearingExport implements FromCollection, WithHeadings, ShouldAut
             'Bounced Reason',
             'Bounced Date',
             'Bounced By',
-            'Transaction Type'
+            'Transaction Type',
+             'Loss or Discount',
+            'loss or discount amount',
+            'Has Excess Amount',
+            'Excess Amount',
+            'Actual Payment Amount',
+            'Loss Discount Date',
+            'Excess Date',
+            'Loss Discount Added At',
+            'Loss Discount Added By',
+            'Excess Added By'
         ];
     }
 

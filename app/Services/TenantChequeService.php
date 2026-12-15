@@ -972,10 +972,12 @@ class TenantChequeService
             } else {
                 $ex_amount =  $excessAmount;
             }
+            $py_amount = $payment->payment_amount + $excessAmount;
 
             $updateData = [
                 'excess_amount' => $ex_amount,
-                'payment_amount' => $data['actual_payment_amount'],
+                // 'payment_amount' => $data['actual_payment_amount'],
+                'payment_amount' => $py_amount,
                 'has_excess_amount' => $excessAmount > 0 ? 1 : 0,
                 'excess_date' => parseDate($data['excess_date']) ?? null,
                 'excess_reason' => $data['excess_reason'] ?? null,
@@ -1431,12 +1433,16 @@ class TenantChequeService
                 'Payment Amount',
                 'Paid Amount',
                 'Pending Amount',
+                'Actual Payment Amount',
                 'Payment Mode',
                 'Bank',
                 'Cheque Number',
                 'Status',
                 'Receivable Cleared By',
-                'Transaction Type'
+                'Transaction Type',
+                'Loss or Discount',
+                'Has Excess Amount',
+                'Excess Amount',
             ]);
 
             // Get query without executing it
@@ -1463,7 +1469,7 @@ class TenantChequeService
                     // Cleared By
                     $paidBy = trim(
                         ($row->paidBy?->first_name ?? '') . ' ' .
-                            ($row->paidBy?->last_name ?? '')
+                        ($row->paidBy?->last_name ?? '')
                     );
 
                     // Status
@@ -1482,6 +1488,19 @@ class TenantChequeService
                         default => 'Receivable',
                     };
 
+                    $lossOrDiscount = match ((int) $row->loss_or_discount) {
+                            1 => 'Loss',
+                            2 => 'Discount',
+                            default => '-',
+                        };
+                        $hasExcess = match ((int) $detail->has_excess_amount) {
+                            0 => 'No',
+                            1 => 'Yes',
+                            default => '-',
+                        };
+                        $exessAmount = $detail->excess_amount ?? 0;
+                        $pendingAmount =  $detail->payment_amount - $row->paid_amount ?? 0;
+                        $actualPaymentAmount = $detail->actual_payment_amount ?? 0;
                     fputcsv($output, [
                         $agreement?->tenant?->tenant_name ?? '-',
                         $agreement?->tenant?->tenant_email ?? '-',
@@ -1502,13 +1521,19 @@ class TenantChequeService
                             : '-',
                         $detail?->payment_amount ?? 0,
                         $row->paid_amount ?? 0,
-                        $row->pending_amount ?? 0,
+                        // $row->pending_amount ?? 0,
+                        $pendingAmount,
+                        $actualPaymentAmount,
+
                         $detail?->paymentMode?->payment_mode_name ?? '-',
                         $detail?->bank?->bank_name ?? '-',
                         $detail?->cheque_number ?? '-',
                         $status,
                         $paidBy ?: '-',
                         $transactionType,
+                        $lossOrDiscount,
+                        $hasExcess,
+                        $exessAmount,
                     ]);
 
                     $count++;
@@ -1519,9 +1544,11 @@ class TenantChequeService
                         flush();
                     }
                 }
+
             }, 'cleared_receivables.id', 'id');
 
             fclose($output);
+
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache',

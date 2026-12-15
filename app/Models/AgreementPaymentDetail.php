@@ -124,4 +124,12 @@ class AgreementPaymentDetail extends Model
             'id'
         )->latestOfMany();
     }
+    public function lossDiscountAddedBy()
+    {
+        return $this->belongsTo(User::class, 'loss_or_discounted_by');
+    }
+    public function excessAddedBy()
+    {
+        return $this->belongsTo(User::class, 'excess_added_by');
+    }
 }
