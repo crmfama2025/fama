@@ -468,7 +468,7 @@
 
                                                  <tr>
                                                      <td class="text-capitalize">
-                                                         {{ str_replace('_', ' ', $field) }}
+                                                         {{ str_replace('_', ' ', $label) }}
                                                      </td>
                                                      <td>{{ $old }}</td>
                                                      <td>{{ $new }}</td>

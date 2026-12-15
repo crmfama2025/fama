@@ -339,4 +339,49 @@ class PayableClearRepository
         // dd($query->toSql(), $query->getBindings());
         return $query;
     }
+    public function getDiscountedData(array $filters = []): Builder
+    {
+        $permittedCompanyIds = getUserPermittedCompanyIds(auth()->id(), 'finance.payable_cheque_clearing');
+
+        $query = ContractPayableClear::query()
+            ->with([
+                'contractPaymentDetail',
+                'contract',
+                'contract.vendor',
+                'contract.property',
+                'contract.company',
+                'contract.contract_type',
+                'paidBy',
+            ])
+            ->where('is_discount', 1)
+            ->where(fn($q) => $q->whereNull('returned_status')->orWhere('returned_status', 0))
+            ->whereHas('contract', fn($q) => $q->whereIn('company_id', $permittedCompanyIds));
+
+        $filter = $filters['filter'] ?? [];
+        if (!empty($filter['company_id'])) {
+            $query->whereHas('contract', fn($q) => $q->where('company_id', $filter['company_id']));
+        }
+        if (!empty($filter['date_from'])) {
+            $query->whereDate('contract_payable_clears.paid_date', '>=', $filter['date_from']);
+        }
+        if (!empty($filter['date_to'])) {
+            $query->whereDate('contract_payable_clears.paid_date', '<=', $filter['date_to']);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('contract', fn($q) => $q->where('project_number', 'like', "%{$search}%")
+                    ->orWhere('project_code', 'like', "%{$search}%"))
+                    ->orWhereHas('contract.company', fn($q) => $q->where('company_name', 'like', "%{$search}%"))
+                    ->orWhereHas('contract.vendor', fn($q) => $q->where('vendor_name', 'like', "%{$search}%"))
+                    ->orWhereHas('contract.property', fn($q) => $q->where('property_name', 'like', "%{$search}%"))
+                    ->orWhere('payment_remarks', 'like', "%{$search}%")
+                    ->orWhereRaw('CAST(paid_amount AS CHAR) LIKE ?', ["%{$search}%"]);
+            });
+        }
+
+        return $query->orderByDesc('contract_payable_clears.id');
+    }
 }
