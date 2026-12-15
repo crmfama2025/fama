@@ -22,6 +22,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
 use App\Models\InvestorPayout;
 use App\Services\Investment\InvestorPaymentDistributionService;
+use App\Models\ProfitInterval;
 
 class InvestmentController extends Controller
 {
@@ -336,13 +337,14 @@ class InvestmentController extends Controller
         $profitEdit = $this->investmentService->getProfitEditContext($investment);
 
         $editableProfitRecords = $profitEdit['records'];
-
+        $profitIntervals = ProfitInterval::pluck('profit_interval_name', 'id');
         return view('admin.investment.investment.view-investment', compact(
             'investment',
             'profitRecords',
             'renewalCounts',
             'editableProfitRecords',
-            'profitEdit'
+            'profitEdit',
+            'profitIntervals'
         ));
     }
     public function destroy(Investment $investment)
