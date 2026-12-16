@@ -490,6 +490,7 @@ class ContractRepository
             ->where('contract_renewal_status', '!=', '1')
             ->where('renew_reject_status', '=', '0')
             ->where('contract_status', '>=', '7')
+            ->whereNotIn('contract_status', [9, 10])
             ->whereHas('contract_detail', function ($q) use ($twoMonthsLater) {
                 $q->where('end_date', '<=', $twoMonthsLater);
             });
