@@ -1395,7 +1395,6 @@ class TenantChequeService
         return $contract_unit_detail;
     }
 
-
     public function exportReceivables(array $filters = []): StreamedResponse
     {
         $filename = 'receivables-' . now()->format('Y-m-d-His') . '.csv';

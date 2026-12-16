@@ -519,7 +519,7 @@
              <i class="fas fa-file-invoice-dollar text-success mr-2"></i>
              Profit Details
          </h3>
-        @if ($editableProfitRecords->isNotEmpty() && auth()->user()->hasAnyPermission(['investment.edit'], $investment->company_id))
+         @if ($editableProfitRecords->contains('release_status', 'pending'))
             <div class="card-tools">
                 <button type="button" class="btn btn-sm btn-warning" data-toggle="modal"
                     data-target="#editProfitAmountsModal">
