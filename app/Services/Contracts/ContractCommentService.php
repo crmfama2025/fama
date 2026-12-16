@@ -48,7 +48,7 @@ class ContractCommentService
             if ($contract->contract_status == 4) {
                 $result = $this->brevoService->sendEmail(
                     [
-                        ['email' => 'crmfama@gmail.com', 'name' => 'Test User']
+                        ['email' => 'crmfama2025@gmail.com', 'name' => 'Fama CRM']
                     ],
                     'Kindly Review and Approve Contract',
                     'admin.emails.contract-approval-email',
