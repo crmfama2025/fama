@@ -65,6 +65,7 @@ namespace App\Models{
  * @property int $renewal_status 0-new 1-renewal
  * @property int|null $parent_agreement_id
  * @property int|null $sales_tenant_agreement_id
+ * @property int $contract_business_type 1-b2b, 2-b2c
  * @property-read \App\Models\User|null $addedBy
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AgreementStatusLogs> $agreementStatusLogs
  * @property-read int|null $agreement_status_logs_count
@@ -95,6 +96,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereAgreementCode($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereAgreementStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereCompanyId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereContractBusinessType($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereContractId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Agreement whereDeletedAt($value)
@@ -263,8 +265,10 @@ namespace App\Models{
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ClearedReceivable> $clearedReceivables
  * @property-read int|null $cleared_receivables_count
  * @property-read \App\Models\User|null $deletedBy
+ * @property-read \App\Models\User|null $excessAddedBy
  * @property-read \App\Models\TenantInvoice|null $invoice
  * @property-read \App\Models\ClearedReceivable|null $latestClearedReceivable
+ * @property-read \App\Models\User|null $lossDiscountAddedBy
  * @property-read \App\Models\PaymentMode|null $paymentMode
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ClearedReceivable> $receivedPayments
  * @property-read int|null $received_payments_count
@@ -671,6 +675,7 @@ namespace App\Models{
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property int|null $deleted_by
  * @property-read \App\Models\AgreementPaymentDetail|null $agreementPaymentDetail
+ * @property-read \App\Models\Company|null $company
  * @property-read \App\Models\Bank|null $paidBank
  * @property-read \App\Models\User|null $paidBy
  * @property-read \App\Models\Company|null $paidCompany
@@ -841,6 +846,7 @@ namespace App\Models{
  * @property int $locality_id
  * @property int $property_id
  * @property int $is_vendor_contract_uploaded
+ * @property int $is_rdc
  * @property int $is_scope_generated
  * @property int $contract_status 0-Pending, 1-Processing, 2-Approved, 3-Rejected, 4-Send for Approval, 5-Approval on Hold, 6-Sign Pending, 7- Signed, 8-Expired, 9-Terminated, 10-Dropped
  * @property string|null $signed_at
@@ -913,10 +919,13 @@ namespace App\Models{
  * @property-read Contract|null $parent
  * @property-read \App\Models\Property|null $property
  * @property-read \App\Models\Vendor|null $vendor
+ * @method static \Illuminate\Database\Eloquent\Builder|Contract agreementStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Contract newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Contract onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|Contract query()
+ * @method static \Illuminate\Database\Eloquent\Builder|Contract signedStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Contract vendorUpload($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereAcknowledgementReleasedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereAcknowledgementReleasedDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereAddedBy($value)
@@ -946,6 +955,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsChequeCopyUploaded($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsIndirectContract($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsProcessing($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsRdc($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsScopeGenerated($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereIsVendorContractUploaded($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Contract whereLocalityId($value)
@@ -1998,7 +2008,7 @@ namespace App\Models{
  * @property int $investment_status 0-Inactive,1-Active
  * @property int $terminate_status 0-Not Terminated, 1-Termination Requested,2-Terminated
  * @property int $reinvestment_or_not 0-No,1-Yes
- * @property int|null $parent_investment_id
+ * @property array|null $parent_investment_id
  * @property int $has_reinvestment 0-No,1-Yes
  * @property int|null $reinvested_count
  * @property int|null $updated_by
@@ -2030,8 +2040,6 @@ namespace App\Models{
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestmentRenewalEditLog> $RenewalEditLog
  * @property-read int|null $renewal_edit_log_count
  * @property-read \App\Models\User|null $addedBy
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Investment> $childInvestments
- * @property-read int|null $child_investments_count
  * @property-read \App\Models\Company|null $company
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestmentCompanyAllocation> $companyAllocations
  * @property-read int|null $company_allocations_count
@@ -2048,17 +2056,18 @@ namespace App\Models{
  * @property-read \App\Models\Investor|null $investor
  * @property-read \App\Models\InvestorBank|null $investorBank
  * @property-read \App\Models\PartialWithdrawalBifurcation|null $latestBifurcation
- * @property-read Investment|null $parentInvestment
  * @property-read \App\Models\PayoutBatch|null $payoutBatch
  * @property-read \App\Models\ProfitInterval|null $profitInterval
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestmentProfitRecord> $profitRecords
  * @property-read int|null $profit_records_count
  * @property-read \App\Models\ReferralCommissionFrequency|null $referralProfitFrequency
  * @method static \Illuminate\Database\Eloquent\Builder|Investment activeLongTerm()
+ * @method static \Illuminate\Database\Eloquent\Builder|Investment activeLongTermTerminateRequested()
  * @method static \Illuminate\Database\Eloquent\Builder|Investment newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Investment newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Investment onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|Investment query()
+ * @method static \Illuminate\Database\Eloquent\Builder|Investment reinvestedFrom(int $parentId)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereAddedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereAnnexureComment($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereAnnexureCommentAr($value)
@@ -2380,9 +2389,11 @@ namespace App\Models{
  * @property int $renewal_count
  * @property-read \App\Models\Investment|null $investment
  * @property-read \App\Models\Investor|null $investor
+ * @property-read \App\Models\InvestorPayout|null $investorPayouts
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord editable()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord forInvestment(int $investmentId)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord forInvestor(int $investorId)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord forRenewal(int $renewalCount)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord hasProfit(int $investmentId)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord newQuery()
@@ -2392,6 +2403,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord pending()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord query()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord released()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord unreleased()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord whereDeletedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestmentProfitRecord whereHasProfitAmount($value)
@@ -2838,6 +2850,7 @@ namespace App\Models{
  * @property int $banking_region 1-local, 2-international
  * @property string $investor_beneficiary_arabic
  * @property string $investor_bank_name_arabic
+ * @property-read \App\Models\InvestorBankMaster|null $bankMaster
  * @property-read \App\Models\User|null $deletedBy
  * @property-read \App\Models\Investor|null $investor
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBank newModelQuery()
@@ -2864,6 +2877,21 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBank withoutTrashed()
  */
 	class InvestorBank extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property-read \App\Models\User|null $deletedBy
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestorBank> $investorBanks
+ * @property-read int|null $investor_banks_count
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster onlyTrashed()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster query()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster withTrashed()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster withoutTrashed()
+ */
+	class InvestorBankMaster extends \Eloquent {}
 }
 
 namespace App\Models{
@@ -3191,6 +3219,55 @@ namespace App\Models{
 namespace App\Models{
 /**
  * @property int $id
+ * @property string $method
+ * @property int $company_id
+ * @property int|null $paid_company_id
+ * @property int|null $investor_id
+ * @property string $allocated_amount
+ * @property array $payout_ids
+ * @property array $allocations
+ * @property array|null $distribution_ids
+ * @property int|null $month
+ * @property int|null $year
+ * @property string $cleared_date
+ * @property int|null $payment_mode_id
+ * @property int|null $bank_id
+ * @property string|null $cheque_no
+ * @property string|null $remarks
+ * @property int|null $added_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation query()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereAddedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereAllocatedAmount($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereAllocations($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereBankId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereChequeNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereClearedDate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereCompanyId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereDistributionIds($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereInvestorId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereMethod($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereMonth($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation wherePaidCompanyId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation wherePaymentModeId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation wherePayoutIds($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereRemarks($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereUpdatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorPayoutAllocation whereYear($value)
+ */
+	class InvestorPayoutAllocation extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
  * @property string $relation_name
  * @property int $status
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -3253,6 +3330,7 @@ namespace App\Models{
  *                 9 = Converted,
  *                 10 = Lost,
  *                 11 = Others
+ * @property int $approval_status 0=pending, 1=approved, 2=rejected, 3=unavailable, 4=completed
  * @property int|null $assigned_to
  * @property int|null $assigned_by
  * @property \Illuminate\Support\Carbon|null $assigned_at
@@ -3263,10 +3341,20 @@ namespace App\Models{
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property int|null $total_allocation
+ * @property int|null $approved_by
+ * @property string|null $approved_at
+ * @property string|null $rejection_reason
+ * @property string|null $approval_remarks
+ * @property string|null $verification_description
+ * @property int|null $verifier_id
+ * @property int|null $verification_completed_by
+ * @property string|null $verification_completed_at
  * @property-read \App\Models\User|null $assignedBy
  * @property-read \App\Models\User|null $assignedTo
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LeadAssignment> $assignments
  * @property-read int|null $assignments_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LeadComment> $comments
+ * @property-read int|null $comments_count
  * @property-read \App\Models\User|null $createdBy
  * @property-read \App\Models\User|null $deletedBy
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LeadFollowUp> $followUps
@@ -3280,6 +3368,10 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Lead newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Lead onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|Lead query()
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereApprovalRemarks($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereApprovalStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereApprovedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereApprovedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereAssignedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereAssignedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereAssignedTo($value)
@@ -3297,6 +3389,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereLeadSource($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereMovingDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead wherePhoneNumber($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereRejectionReason($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereRequiredLocation($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereRequirement($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereStaffPerRoom($value)
@@ -3305,6 +3398,10 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereTotalStaff($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead whereUpdatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereVerificationCompletedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereVerificationCompletedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereVerificationDescription($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Lead whereVerifierId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lead withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|Lead withoutTrashed()
  */
@@ -3344,6 +3441,34 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|LeadAssignment withoutTrashed()
  */
 	class LeadAssignment extends \Eloquent {}
+}
+
+namespace App\Models{
+/**
+ * @property int $id
+ * @property int $lead_id
+ * @property int $user_id
+ * @property string $comment
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property-read \App\Models\Lead|null $lead
+ * @property-read \App\Models\User|null $user
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment onlyTrashed()
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment query()
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereComment($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereDeletedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereLeadId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment whereUserId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment withTrashed()
+ * @method static \Illuminate\Database\Eloquent\Builder|LeadComment withoutTrashed()
+ */
+	class LeadComment extends \Eloquent {}
 }
 
 namespace App\Models{
@@ -3759,6 +3884,14 @@ namespace App\Models{
  * @property string|null $remarks
  * @property int|null $deleted_by
  * @property string|null $makani_number
+ * @property int $source
+ * @property string|null $makani_status
+ * @property string|null $makani_latitude
+ * @property string|null $makani_longitude
+ * @property int|null $makani_distance_m
+ * @property string|null $makani_verified_at
+ * @property int|null $makani_verified_by
+ * @property int|null $ref_property_id
  * @property-read \App\Models\User|null $addedBy
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Contract> $contracts
  * @property-read int|null $contracts_count
@@ -3769,8 +3902,16 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Property whereLatitude($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Property whereLocation($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Property whereLongitude($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniDistanceM($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniLatitude($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniLongitude($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniNumber($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniVerifiedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereMakaniVerifiedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereRefPropertyId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Property whereRemarks($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Property whereSource($value)
  */
 	class Property extends \Eloquent {}
 }
