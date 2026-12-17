@@ -403,6 +403,81 @@
             table.ajax.reload();
         });
     });
+    $(document).on('click', '.openRejectModalBtn', function(e) {
+            e.preventDefault();
+
+            // Get data from button
+            const id = $(this).data('id');
+
+            // (Optional) Load modal content dynamically
+            $('#contract_id').val(id);
+            $('#reject_url').val($(this).data('url'));
+
+            // Manually show the modal
+            const myModal = new bootstrap.Modal(document.getElementById('modal-reject'));
+            myModal.show();
+        });
+
+
+        $('#rejectSubmitBtn').click(function(e) {
+            e.preventDefault();
+
+            if ($('#renew_reject_reason').val() == '') {
+                toastr.error('Please provide reason for Renewal');
+                return;
+            }
+
+            const url = $('#reject_url').val();
+            var form = document.getElementById('RenewalrejectionForm');
+            var fdata = new FormData(form);
+            fdata.append('_token', $('meta[name="csrf-token"]').attr('content'));
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: fdata,
+                dataType: "json",
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    // console.log(response);
+                    toastr.success(response.message);
+                    window.location.href = "{{ route('contract.renewal_pending_list') }}";
+                },
+                error: function(errors) {
+                    toastr.error(errors.responseJSON.message);
+                }
+            });
+        });
+
+        // function deleteConf(id) {
+        //     Swal.fire({
+        //         title: "Are you sure?",
+        //         icon: "warning",
+        //         showCancelButton: true,
+        //         confirmButtonColor: "#3085d6",
+        //         cancelButtonColor: "#d33",
+        //         confirmButtonText: "Yes, delete it!"
+        //     }).then((result) => {
+        //         if (result.isConfirmed) {
+        //             $.ajax({
+        //                 type: "DELETE",
+        //                 url: '/contract/' + id,
+        //                 data: {
+        //                     _token: $('meta[name="csrf-token"]').attr('content')
+        //                 },
+        //                 dataType: "json",
+        //                 success: function(response) {
+        //                     toastr.success(response.message);
+        //                     $('#contractTable').DataTable().ajax.reload();
+        //                 }
+        //             });
+
+        //         } else {
+        //             toastr.error(errors.responseJSON.message);
+        //         }
+        //     });
+        // }
 
     </script>
 @endsection
