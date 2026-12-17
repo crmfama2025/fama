@@ -59,9 +59,11 @@
                                                         <p>
                                                             The contract related to
                                                             <strong>Project NO {{ $contractNumber }}</strong>
+                                                            @if (!empty($companyName))
+                                                                of <strong>{{ $companyName }}</strong>
+                                                            @endif
                                                             has been
-                                                            <strong
-                                                                style="color:{{ $status === 'Approved' ? '#28a745' : '#dc3545' }};">
+                                                            <strong style="color:{{ $status === 'Approved' ? '#28a745' : '#dc3545' }};">
                                                                 {{ strtolower($status) }}
                                                             </strong>
                                                             by {{ $actionBy }}.

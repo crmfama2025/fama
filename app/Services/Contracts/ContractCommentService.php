@@ -50,7 +50,7 @@ class ContractCommentService
             $users = User::getUsersByPermission('contract.approve', $contract->company_id);
 
             if ($contract->contract_status == 4) {
-                 foreach($users as $user){
+                foreach ($users as $user) {
                     $result = $this->brevoService->sendEmail(
                         [
                             ['email' => $user->email, 'name' => $user->first_name . ' ' . $user->last_name]
@@ -79,6 +79,40 @@ class ContractCommentService
 
         if ($validator->fails()) {
             throw new ValidationException($validator);
+        }
+    }
+    public function sendStatusEmail($contract, $comment = null)
+    {
+        $actor  = auth()->user();
+        $status = $contract->contract_status == 2 ? 'Approved' : 'Rejected';
+
+        // Approvers of this company + contract creator, excluding whoever approved/rejected
+        $users = User::getUsersByPermission('contract.approve', $contract->company_id)
+            ->push(User::find($contract->added_by))
+            ->filter()
+            ->unique('id')
+            ->where('id', '!=', $actor->id);
+
+        foreach ($users as $user) {
+            try {
+                $this->brevoService->sendEmail(
+                    [
+                        ['email' => $user->email, 'name' => $user->first_name . ' ' . $user->last_name]
+                    ],
+                    "Contract {$status} - Project P-{$contract->project_number}",
+                    'admin.emails.contract-status-email',
+                    [
+                        'contractNumber' => $contract->project_number,
+                        'companyName'    => $contract->company?->company_name,
+                        'status'         => $status,
+                        'actionBy'       => trim($actor->first_name . ' ' . $actor->last_name),
+                        'remarks'        => $comment,
+                        'contractUrl'    => route('contract.show', $contract->id),
+                    ]
+                );
+            } catch (\Throwable $e) {
+                report($e); // a mail failure shouldn't break the approval
+            }
         }
     }
 }

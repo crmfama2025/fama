@@ -661,6 +661,10 @@ class ContractController extends Controller
     {
         try {
             $contract = $this->contractService->approveContract($request->all());
+
+            if (in_array($contract->contract_status, [2, 3])) {
+                $this->commentservice->sendStatusEmail($contract, $request->input('comment'));
+            }
             // dd($contract);
             // $contract = Contract::findOrFail($request->id);
             // $contract->contract_status = $request->status;
