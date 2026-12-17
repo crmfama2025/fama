@@ -2,6 +2,7 @@
 
 namespace App\Services\Contracts;
 
+use App\Models\User;
 use App\Repositories\Contracts\CommentRepository;
 use App\Repositories\Contracts\ContractRepository;
 use App\Services\BrevoService;
@@ -45,19 +46,25 @@ class ContractCommentService
             $approvalUrl = route('contract.approve', [
                 'id' => $contract->id
             ]);
+
+            $users = User::getUsersByPermission('contract.approve', $contract->company_id);
+
             if ($contract->contract_status == 4) {
-                $result = $this->brevoService->sendEmail(
-                    [
-                        ['email' => 'crmfama2025@gmail.com', 'name' => 'Fama CRM']
-                    ],
-                    'Kindly Review and Approve Contract',
-                    'admin.emails.contract-approval-email',
-                    [
-                        // 'name'           => 'Test User',
-                        'contractNumber' => $contract->project_number,
-                        'approvalUrl'    => $approvalUrl
-                    ]
-                );
+                 foreach($users as $user){
+                    $result = $this->brevoService->sendEmail(
+                        [
+                            ['email' => $user->email, 'name' => $user->first_name . ' ' . $user->last_name]
+                        ],
+                        'Kindly Review and Approve Contract',
+                        'admin.emails.contract-approval-email',
+                        [
+                            // 'name'           => 'Test User',
+                            'contractNumber' => $contract->project_number,
+                            'approvalUrl'    => $approvalUrl,
+                            'companyName'    => $contract->company->company_name,
+                        ]
+                    );
+                }
             }
         }
 

@@ -145,7 +145,7 @@ class User extends Authenticatable
     }
 
 
-    // checking if there is any permission for the user in the company 
+    // checking if there is any permission for the user in the company
     public function hasAnyPermission(array $permissionNames, $companyId = null): bool
     {
         $query = \DB::table('user_permissions')
@@ -162,5 +162,23 @@ class User extends Authenticatable
         }
 
         return $query->exists();
+    }
+
+
+    public static function getUsersByPermission(string $permissionName, $companyId = null)
+    {
+        return self::whereHas('permissions', function ($query) use ($permissionName, $companyId) {
+            $query->where('permission_name', $permissionName);
+        })
+        ->whereHas('permissions', function ($query) use ($permissionName, $companyId) {
+            $query->where('permission_name', $permissionName)
+                ->where(function ($q) use ($companyId) {
+                    if (!is_null($companyId)) {
+                        $q->where('user_permissions.company_id', $companyId)
+                            ->orWhereNull('user_permissions.company_id');
+                    }
+                });
+        })
+        ->get();
     }
 }

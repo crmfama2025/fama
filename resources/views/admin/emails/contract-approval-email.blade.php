@@ -232,16 +232,36 @@
                                                                                 <tr>
                                                                                     <td align="center"
                                                                                         class="esd-block-text es-p5t es-p5b es-p40r es-p40l es-m-p0r es-m-p0l">
-                                                                                        <p>
+                                                                                        {{-- <p>
                                                                                             A contract has been
                                                                                             submitted for your review
                                                                                             and approval.
                                                                                             The contract related to
                                                                                             <strong>Project NO
                                                                                                 {{ $contractNumber }}</strong>
-                                                                                            has been reviewed internally
-                                                                                            and is pending your final
+                                                                                            under
+                                                                                            <strong>{{ $companyName }}</strong>
+                                                                                            has been submitted for
+                                                                                            management review and
+                                                                                            approval. We kindly request
+                                                                                            you to review the contract
+                                                                                            and provide your approval at
+                                                                                            your earliest convenience.
+                                                                                        </p> --}}
+                                                                                        <p>
+                                                                                            The contract related to
+                                                                                            <strong>Project NO
+                                                                                                {{ $contractNumber }}</strong>
+                                                                                            under
+                                                                                            <strong>{{ $companyName }}</strong>
+                                                                                            has been submitted for
+                                                                                            management review and
                                                                                             approval.
+                                                                                            We kindly request you to
+                                                                                            review the contract and
+                                                                                            provide your
+                                                                                            approval at your earliest
+                                                                                            convenience.
                                                                                         </p>
                                                                                     </td>
                                                                                 </tr>
