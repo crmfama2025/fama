@@ -312,8 +312,8 @@ class InvestmentService
 
             // investment whatsapp message notification
              $templates = [
-                'en' => 'investment_add_msg_en',
-                'ar' => 'investment_add_msg_ar',
+                'en' => 'investment_add_en_',
+                'ar' => 'investment_add_ar',
             ];
             // dd($data['notify_investor']);
             if( isset($data['notify_investor']) && $data['notify_investor'] == 1) {
@@ -326,9 +326,6 @@ class InvestmentService
                 );
              }
             }
-
-
-
             return $investment;
         });
     }
