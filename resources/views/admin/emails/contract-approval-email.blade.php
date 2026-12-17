@@ -15,13 +15,13 @@
     <!--[if gte mso 9]><style>sup { font-size: 100% !important; }</style><![endif]-->
     <!--[if gte mso 9]>
 <noscript>
-         <xml>
+        <xml>
            <o:OfficeDocumentSettings>
            <o:AllowPNG></o:AllowPNG>
            <o:PixelsPerInch>96</o:PixelsPerInch>
            </o:OfficeDocumentSettings>
-         </xml>
-      </noscript>
+        </xml>
+</noscript>
 <![endif]-->
     <!--[if mso]><xml>
     <w:WordDocument xmlns:w="urn:schemas-microsoft-com:office:word">
@@ -33,7 +33,7 @@
 <body class="body">
     <div dir="ltr" class="es-wrapper-color">
         <!--[if gte mso 9]>
-   <v:background xmlns:v="urn:schemas-microsoft-com:vml" fill="t">
+    <v:background xmlns:v="urn:schemas-microsoft-com:vml" fill="t">
     <v:fill type="tile" color="#fafafa"></v:fill>
    </v:background>
   <![endif]-->
