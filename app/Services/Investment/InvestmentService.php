@@ -1241,7 +1241,7 @@ class InvestmentService
                     $row->is_investor_notified == 0
                     && $user->hasAnyPermission(['investment.notify_investor'], $companyId)
                 ) {
-                $action .= '<button type="button" class="btn btn-success btn-sm notify-investor"
+                $action .= '<button type="button" class="btn btn-success btn-sm m-1 notify-investor"
                     data-id="' . $row->id . '" title="Notify Investor">
                     <i class="fas fa-bell"></i>
                 </button>';
