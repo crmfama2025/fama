@@ -63,6 +63,7 @@ class PermissionSeeder extends Seeder
                     $subModule[] = 'referrals';
                     $subModule[] = 'soa';
                     $subModule[] = 'renew';
+                    $subModule[] = 'notify_investor';
                 }
                 if (in_array($module, ['tenant-registration'])) {
                     $subModule[] = 'approve';

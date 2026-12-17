@@ -1688,7 +1688,8 @@ function getSubModuleArray()
         'add_loss_or_discount',
         'delete-allocation',
         'comment_add',
-        'approved_list'
+        'approved_list',
+        'notify_investor'
     ];
 }
 function getMasterArray()

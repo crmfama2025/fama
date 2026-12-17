@@ -103,7 +103,8 @@ class Investment extends Model
 
         'annexure_comment',
         'annexure_comment_ar',
-        'common_comment'
+        'common_comment',
+        'is_investor_notified'
     ];
 
     protected $casts = [

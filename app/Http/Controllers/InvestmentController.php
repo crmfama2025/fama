@@ -578,4 +578,17 @@ class InvestmentController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
+    public function notifyInvestor(Request $request)
+    {
+        try {
+            $this->investmentService->notifyInvestor($request->id);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Investor notified successfully.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
 }

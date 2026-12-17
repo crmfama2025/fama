@@ -584,6 +584,7 @@ Route::middleware(['auth', 'update.fcm'])->group(function () {
 
     Route::get('/payout/investor-pending-payouts', [InvestorPaymentDistributionController::class, 'getInvestorPendingPayouts'])->name('investor.pending.payouts');
     Route::post('investor/payouts/fifo-save', [InvestorPaymentDistributionController::class, 'saveFifoPayment'])->name('investor.payout.fifo.save');
+     Route::post('/investment/notify', [InvestmentController::class, 'notifyInvestor'])->name('investment.send-whatsapp');
 });
 
 

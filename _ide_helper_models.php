@@ -2037,6 +2037,7 @@ namespace App\Models{
  * @property string|null $annexure_comment
  * @property string|null $annexure_comment_ar
  * @property string|null $common_comment
+ * @property int $is_investor_notified
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestmentRenewalEditLog> $RenewalEditLog
  * @property-read int|null $renewal_edit_log_count
  * @property-read \App\Models\User|null $addedBy
@@ -2100,6 +2101,7 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereInvestorId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereInvestorNovationAppliedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereInvestorNovationAppliedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Investment whereIsInvestorNotified($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereIsProfitProcessed($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereLastProfitReleasedDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Investment whereLastRenewedMaturityDate($value)
@@ -2837,7 +2839,7 @@ namespace App\Models{
  * @property int $id
  * @property int $investor_id
  * @property string $investor_beneficiary
- * @property string $investor_bank_name
+ * @property int $investor_bank_name
  * @property $investor_iban
  * @property int $is_primary
  * @property int $status
@@ -2881,6 +2883,17 @@ namespace App\Models{
 
 namespace App\Models{
 /**
+ * @property int $id
+ * @property int $banking_region 1-local, 2-international
+ * @property string $investor_bank_name
+ * @property string $investor_bank_name_arabic
+ * @property int $status
+ * @property int|null $added_by
+ * @property int|null $updated_by
+ * @property int|null $deleted_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \App\Models\User|null $deletedBy
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\InvestorBank> $investorBanks
  * @property-read int|null $investor_banks_count
@@ -2888,6 +2901,17 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster query()
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereAddedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereBankingRegion($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereDeletedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereDeletedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereInvestorBankName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereInvestorBankNameArabic($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster whereUpdatedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|InvestorBankMaster withoutTrashed()
  */

@@ -34,6 +34,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
+use App\Models\WhatsappMessage;
 
 class InvestmentService
 {
@@ -50,6 +51,7 @@ class InvestmentService
         protected InvestorLedgerService $investorLedgerService,
         protected InvestorAgreementRepository $investorAgreementRepository,
         protected InvestorLedgerRepository $investorLedgerRepo,
+        protected WhatsAppMsgService $whatsApp,
     ) {}
 
 
@@ -136,7 +138,8 @@ class InvestmentService
                 'investment_term_type' => $termtype,
                 'annexure_comment'  => $data['annexure_comment'],
                 'annexure_comment_ar'  => $data['annexure_comment_ar'],
-                'common_comment'  => $data['remarks']
+                'common_comment'  => $data['remarks'],
+                'is_investor_notified' => $data['notify_investor']
             ];
             $this->validate($investmentData);
             // dd($investmentData);
@@ -306,6 +309,25 @@ class InvestmentService
                     'url'    => $viewUrl
                 ]
             );
+
+            // investment whatsapp message notification
+             $templates = [
+                'en' => 'investment_add_msg_en',
+                'ar' => 'investment_add_msg_ar',
+            ];
+            // dd($data['notify_investor']);
+            if( isset($data['notify_investor']) && $data['notify_investor'] == 1) {
+                 foreach ($templates as $lang => $tName) {
+                $this->sendWhatsAppNotification(
+                    $investor->investor_mobile,
+                   $investor,
+                    $tName,
+                    $lang
+                );
+             }
+            }
+
+
 
             return $investment;
         });
@@ -1210,9 +1232,19 @@ class InvestmentService
                     && $row->investment_term_type == 1
                     && $user->hasAnyPermission(['investment.renew'], $companyId)
                 ) {
-                    $action .= '<a class="btn btn-secondary btn-sm"
+                    $action .= '<a class="btn btn-secondary btn-sm m-1"
                     href="' . route('investments.renew', ['id' => $row->id]) . '" title="Renew Investment">
                     <i class="fas fa-sync-alt"></i></a>';
+                }
+
+                if (
+                    $row->is_investor_notified == 0
+                    && $user->hasAnyPermission(['investment.notify_investor'], $companyId)
+                ) {
+                $action .= '<button type="button" class="btn btn-success btn-sm notify-investor"
+                    data-id="' . $row->id . '" title="Notify Investor">
+                    <i class="fas fa-bell"></i>
+                </button>';
                 }
 
                 return $action;
@@ -2380,6 +2412,90 @@ class InvestmentService
                     'schedule_changes' => $changes,
                 ]);
             }
+        });
+    }
+    public function sendWhatsAppNotification($recipient, $investor, $tName,$lang)
+    {
+        //  $templateName = $isResign
+        //     ? 'investor_signature_mismatch_template_enar_new'
+        //     : 'investor_signature_template_enar_both_new';
+        if ($lang == 'ar') {
+            $investorName = $investor['investor_name_arabic'];
+        } else {
+            $investorName = $investor['investor_name'];
+        }
+
+        $payload = $this->whatsApp->buildPayload($recipient, $tName, [
+            'investorName'   => $investorName,
+        ]);
+        // dd($recipient, $tName, $payload);
+
+        $response = $this->whatsApp->send($payload);
+        $status   = (string) ($response['status'] ?? '') === '1' ? 1 : 0;
+        $variables = [
+            'investorName'   => $investorName,
+        ];
+
+
+        WhatsappMessage::create([
+            'investor_id' => $investor->id,
+            'phone'       => $recipient,
+            'template_id' => $tName,
+            'variables'   => json_encode($variables),
+            'payload'     => json_encode($this->whatsApp->sanitizePayload($payload)),
+            'response'    => json_encode($response),
+            'status'      => $status,
+        ]);
+
+        \Log::info('investment whatsapp message response', [
+            'investor_id' => $investor->id,
+            'status'      => $status,
+            'response'    => $response,
+        ]);
+
+        // Stop execution and return the actual API error
+        if (!$status) {
+            $errorMessage = $response['message'] ?? 'WhatsApp message could not be sent.';
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'whatsapp' => $errorMessage,
+            ]);
+        }
+    }
+
+    public function notifyInvestor($id)
+    {
+        return DB::transaction(function () use ($id) {
+
+            $investment = $this->investmentRepository->find($id);
+            $investor = $investment->investor;
+
+            if ($investment->is_investor_notified == 0) {
+
+                $templates = [
+                    'en' => 'investment_add_msg_en',
+                    'ar' => 'investment_add_msg_ar',
+                ];
+                // dd($investor->investor_mobile);
+
+                foreach ($templates as $lang => $tName) {
+                    $this->sendWhatsAppNotification(
+                        $investor->investor_mobile,
+                        $investor,
+                        $tName,
+                        $lang
+                    );
+                }
+
+                $investment->update([
+                    'is_investor_notified' => 1
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Investor WhatsApp notification sent successfully.'
+            ]);
         });
     }
 }

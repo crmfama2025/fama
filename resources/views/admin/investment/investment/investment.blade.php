@@ -40,15 +40,13 @@
                     <div class="col-12">
                         <div class="card">
                             <div class="card-header">
-                               
+
                                 <form class="form-horizontal">
                                     <div class="form-group row m-4">
                                         <div class="col-md-3">
                                             <label for="investor_id">Investor</label>
 
-                                            <select class="form-control select2"
-                                                    name="investor_id"
-                                                    id="investor_id">
+                                            <select class="form-control select2" name="investor_id" id="investor_id">
                                                 <option value="">Select Investor</option>
 
                                                 @foreach ($investors as $investor)
@@ -63,9 +61,7 @@
                                         <div class="col-md-3">
                                             <label for="company_id">Company Name</label>
 
-                                            <select class="form-control select2"
-                                                    name="company_id"
-                                                    id="company_id">
+                                            <select class="form-control select2" name="company_id" id="company_id">
                                                 <option value="">Select Company</option>
 
                                                 @foreach ($companies as $company)
@@ -80,9 +76,8 @@
                                         <div class="col-md-3">
                                             <label for="investment_term_type">Term Type</label>
 
-                                            <select class="form-control select2"
-                                                    name="investment_term_type"
-                                                    id="investment_term_type">
+                                            <select class="form-control select2" name="investment_term_type"
+                                                id="investment_term_type">
                                                 <option value="">Select Term Types</option>
                                                 <option value="1">Long Term</option>
                                                 <option value="2">Short Term</option>
@@ -452,7 +447,7 @@
                 // pageLength: 5,
                 ajax: {
                     url: "{{ route('investment.list') }}",
-                    data: function (d) {
+                    data: function(d) {
                         d.investor_id = $('#investor_id').val();
                         d.company_id = $('#company_id').val();
                         d.investment_term_type = $('#investment_term_type').val();
@@ -544,15 +539,15 @@
                         orderable: true,
                         searchable: true
                     },
-                    
-                    
+
+
                     {
                         data: 'total_received_amount',
                         name: 'total_received_amount',
                         orderable: true,
                         searchable: true
                     },
-                    
+
                     {
                         data: 'profit_interval',
                         name: 'profitInterval.profit_interval_name'
@@ -582,7 +577,7 @@
                         searchable: true
                     },
                     {
-                        data: 'batch_name', 
+                        data: 'batch_name',
                         name: 'payoutBatch.batch_name'
                     },
                     {
@@ -612,7 +607,7 @@
                     text: 'Export Excel',
                     title: 'Investments Data',
 
-                    action: function (e, dt, node, config) {
+                    action: function(e, dt, node, config) {
                         const params = {
                             search: dt.search(),
                             investor_id: $('#investor_id').val(),
@@ -620,8 +615,8 @@
                             investment_term_type: $('#investment_term_type').val()
                         };
 
-                        const url = "{{ route('investment.export') }}"
-                            + '?' + $.param(params);
+                        const url = "{{ route('investment.export') }}" +
+                            '?' + $.param(params);
 
                         window.location.href = url;
                     }
@@ -640,7 +635,7 @@
         $('#terminationdate').datetimepicker({
             format: 'DD-MM-YYYY'
         });
-       $('.searchbtnchq').on('click', function (e) {
+        $('.searchbtnchq').on('click', function(e) {
             e.preventDefault();
 
             // Reload DataTable with the selected filters
@@ -1002,6 +997,38 @@
                 },
                 complete: function() {
                     $('#shortTerminationForm button[type="submit"]').attr('disabled', false);
+                }
+            });
+        });
+
+        $(document).on('click', '.notify-investor', function() {
+            let id = $(this).data('id');
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'Do you want to send WhatsApp notification to this investor?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#25D366',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Send'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: "{{ route('investment.send-whatsapp') }}",
+                        type: "POST",
+                        data: {
+                            id: id,
+                            _token: "{{ csrf_token() }}"
+                        },
+                        success: function(response) {
+                            toastr.success(response.message);
+                        },
+                        error: function(xhr) {
+                            toastr.error(xhr.responseJSON?.message ||
+                                'Unable to send WhatsApp notification.');
+                        }
+                    });
                 }
             });
         });

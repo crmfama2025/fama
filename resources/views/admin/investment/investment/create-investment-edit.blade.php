@@ -1505,70 +1505,93 @@
                 return;
             }
             validateReceivedAmount();
+            Swal.fire({
+                title: 'Notify Investor?',
+                text: 'Do you want to notify the investor about this investment?',
+                icon: 'question',
+                showCancelButton: true,
+                showDenyButton: true,
+                confirmButtonText: 'Yes, Notify',
+                denyButtonText: 'No, Continue',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#28a745',
+                denyButtonColor: '#3085d6',
+            }).then((result) => {
 
-
-
-            let investmentId = $('#investment_id').val();
-            let url = investmentId ?
-                "{{ route('investment.update', ':id') }}".replace(':id', investmentId) :
-                "{{ route('investment.store') }}";
-
-            let formData = new FormData(this);
-            if (investmentId) {
-                formData.append('_method', 'PUT');
-            }
-            showLoader();
-
-            $.ajax({
-                url: url,
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                beforeSend: function() {
-                    $('#investmentForm button[type="submit"]').attr('disabled', true);
-                },
-                success: function(response) {
-                    hideLoader();
-
-                    toastr.success(response.message);
-
-                    $('#investmentForm')[0].reset();
-                    $('.select2').val(null).trigger('change');
-                    $('#referral-section').hide();
-                    window.location.href = "{{ route('investment.index') }}";
-                },
-                error: function(xhr) {
-                    hideLoader();
-
-                    let errMsg = 'Something went wrong!';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errMsg = xhr.responseJSON.message;
-                    }
-
-                    if (xhr.status === 422) {
-                        const container = $('#allocationServerErrors').empty();
-                        const errors = xhr.responseJSON?.errors || {};
-
-                        Object.entries(errors).forEach(function([field, messages]) {
-                            if (
-                                field === 'company_allocations' ||
-                                field.startsWith('company_allocations.')
-                            ) {
-                                messages.forEach(function(message) {
-                                    $('<div>').text(message).appendTo(container);
-                                });
-                            }
-                        });
-                    }
-                    toastr.error(errMsg);
-                },
-                complete: function() {
-                    $('#investmentForm button[type="submit"]').attr('disabled', false);
+                if (result.isDismissed) {
+                    return;
                 }
+
+                let notifyInvestor = result.isConfirmed ? 1 : 0;
+
+
+
+                let investmentId = $('#investment_id').val();
+                let url = investmentId ?
+                    "{{ route('investment.update', ':id') }}".replace(':id', investmentId) :
+                    "{{ route('investment.store') }}";
+
+                let formData = new FormData(this);
+
+                formData.append('notify_investor', notifyInvestor);
+
+                if (investmentId) {
+                    formData.append('_method', 'PUT');
+                }
+                showLoader();
+
+                $.ajax({
+                    url: url,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                    },
+                    beforeSend: function() {
+                        $('#investmentForm button[type="submit"]').attr('disabled', true);
+                    },
+                    success: function(response) {
+                        hideLoader();
+
+                        toastr.success(response.message);
+
+                        $('#investmentForm')[0].reset();
+                        $('.select2').val(null).trigger('change');
+                        $('#referral-section').hide();
+                        window.location.href = "{{ route('investment.index') }}";
+                    },
+                    error: function(xhr) {
+                        hideLoader();
+
+                        let errMsg = 'Something went wrong!';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errMsg = xhr.responseJSON.message;
+                        }
+
+                        if (xhr.status === 422) {
+                            const container = $('#allocationServerErrors').empty();
+                            const errors = xhr.responseJSON?.errors || {};
+
+                            Object.entries(errors).forEach(function([field, messages]) {
+                                if (
+                                    field === 'company_allocations' ||
+                                    field.startsWith('company_allocations.')
+                                ) {
+                                    messages.forEach(function(message) {
+                                        $('<div>').text(message).appendTo(
+                                            container);
+                                    });
+                                }
+                            });
+                        }
+                        toastr.error(errMsg);
+                    },
+                    complete: function() {
+                        $('#investmentForm button[type="submit"]').attr('disabled', false);
+                    }
+                });
             });
 
         });
