@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Models\AgreementTenant;
 use Illuminate\Validation\ValidationException;
 use App\Models\{
     Installment,
@@ -106,6 +107,9 @@ class ContractService
             'UnitStatus' => UnitStatus::all(),
             'UnitSizeUnit' => UnitSizeUnit::all(),
             'indirect' => $this->contractRepo->allNotIndirect(),
+            'customers' => AgreementTenant::where('tenant_type', 1)
+                ->orderBy('tenant_name')
+                ->get(),
         ];
     }
 
@@ -127,6 +131,9 @@ class ContractService
         }
 
         return DB::transaction(function () use ($data, $contract_renewal_status) {
+            $data['contract']['tenant_id'] = ($data['unit']['business_type'] ?? null) == 1
+                ? ($data['contract']['tenant_id'] ?? null)
+                : null;
             $this->validate($data['contract'], (!isset($data['contract']['renewal'])) ? $data['contract']['id'] ?? null : 0);
             $indirectContractId = $data['contract']['indirect_contract_id'] ?? null;
 
@@ -194,6 +201,9 @@ class ContractService
     public function update($id, array $data)
     {
         return DB::transaction(function () use ($id, $data) {
+            $data['contract']['tenant_id'] = ($data['unit']['business_type'] ?? null) == 1
+                ? ($data['contract']['tenant_id'] ?? null)
+                : null;
             $data['contract']['updated_by'] = auth()->user()->id;
             $this->validate($data['contract'], $data['contract']['id'] ?? null);
             // dd($data['contract']);
@@ -260,6 +270,12 @@ class ContractService
             'area_id' => 'required',
             'locality_id' => 'required',
             'property_id' => 'required',
+            'tenant_id' => [
+                'nullable',
+                Rule::exists('agreement_tenants', 'id')
+                    ->where('tenant_type', 1)
+                    ->whereNull('deleted_at'),
+            ],
         ], [
             'project_number.unique' => 'This project number already exists. Please choose another.',
         ]);
@@ -880,6 +896,9 @@ class ContractService
                 ];
 
                 $this->paymentdetServ->update_payment_detail($payment['id'], $payment_data);
+            }
+            if ($data['business_type'] != 1) {
+                $this->contractRepo->update($id, ['tenant_id' => null]);
             }
 
             return true;
