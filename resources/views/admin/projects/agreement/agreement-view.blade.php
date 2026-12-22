@@ -5,7 +5,7 @@
     @php
         $business_type = ' - ';
         $type = $agreement->contract->contract_unit->business_type;
-        $contract_type = $agreement->contract->contract_type_id;
+        $contract_business_type = $agreement->contract->contract_type_id;
         if ($type == 1) {
             $business_type = 'B2B';
         } else {
@@ -295,7 +295,8 @@
                                                         @endif
 
                                                         <th>Subunit Type</th>
-                                                        @if ($type == 1 && $contract_type == 1)
+                                                        {{-- @dump($type, $contract_type) --}}
+                                                        @if ($type == 1 && $contract_business_type == 1)
                                                             <th>Rent per Month</th>
                                                             @if (auth()->user()->hasAnyPermission(['agreement.rent_split'], $agreement->company_id))
                                                                 <th>Split Rent</th>
@@ -354,7 +355,7 @@
                                                                 @endif
 
                                                             </td>
-                                                            @if ($type == 1 && $contract_type == 1)
+                                                            @if ($type == 1 && $contract_business_type == 1)
                                                                 <td>{{ $unit->rent_per_month ?? '-' }}</td>
                                                                 @php
                                                                     $hasBifurcation = $unit->agreementSubunitRentBifurcation->isNotEmpty();

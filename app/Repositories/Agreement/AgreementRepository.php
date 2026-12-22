@@ -523,6 +523,7 @@ class AgreementRepository
             ->whereIn('agreement_status', [0, 2])
             ->whereIn('contracts.contract_status', [1, 2, 7])
             ->where('end_date', '<=', $oneMonthsLater)
+            ->where('end_date', '>=', now()->subYear())
             ->whereNotIn('agreements.id', function ($q) {
                 $q->select('parent_agreement_id')
                     ->from('agreements')
