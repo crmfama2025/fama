@@ -33,6 +33,7 @@ class Contract extends Model
         'is_rdc',
         'is_scope_generated',
         'contract_status',
+        'tenant_id',
         'is_aknowledgement_uploaded',
         'is_cheque_copy_uploaded',
         'parent_contract_id',
@@ -328,5 +329,9 @@ class Contract extends Model
             $q->where('contracts.is_agreement_added', 0)
                 ->orWhereNull('contracts.is_agreement_added');
         });
+    }
+    public function tenant()
+    {
+        return $this->belongsTo(AgreementTenant::class, 'tenant_id');
     }
 }

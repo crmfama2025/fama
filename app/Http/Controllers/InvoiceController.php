@@ -75,7 +75,7 @@ class InvoiceController extends Controller
         $invoice = $this->invoiceService->getDetails($invoice->id);
         // dd($invoice);
 
-        if ($invoice->agreementUnit?->agreementSubunitRentBifurcation?->isNotEmpty()) {
+        if ($invoice->agreementUnit?->agreementSubunitRentBifurcation?->isEmpty()) {
             return redirect()->back()->with('error', 'Please add the rent bifurcation before viewing this invoice.');
         }
 
