@@ -6,6 +6,8 @@ use App\Services\Investment\InvestorPaymentDistributionService;
 use DateTimeImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use PDOException;
 use RuntimeException;
 use Throwable;
 
@@ -14,6 +16,7 @@ class MarkReinvestedPayouts extends Command
     protected $signature = 'profit:mark-reinvested
         {file : Path to the tab-separated reinvestment list}
         {--apply : Save the verified payout rows}
+        {--reconcile-processed : Repair settled reinvestments without recording payments}
         {--paid-by= : Payment user ID}
         {--paid-mode= : Payment mode ID}';
 
@@ -22,6 +25,7 @@ class MarkReinvestedPayouts extends Command
     public function handle(): int
     {
         $apply = (bool) $this->option('apply');
+        $reconcile = (bool) $this->option('reconcile-processed');
         $paidBy = $this->option('paid-by');
         $paidMode = $this->option('paid-mode');
         $file = $this->argument('file');
@@ -32,6 +36,7 @@ class MarkReinvestedPayouts extends Command
         }
 
         $handle = fopen($file, 'r');
+        $failed = false;
         try {
             $header = array_map(
                 fn($value) => strtolower(trim($value ?? '', "\xEF\xBB\xBF \r\n\t")),
@@ -91,11 +96,27 @@ class MarkReinvestedPayouts extends Command
                 }
 
                 try {
-                    $rows[$line] = $this->matchPayout($oldCode, $newCode, $parsed->format('Y-m-d'), $amount, $payoutType);
-                    $rows[$line]['remark'] = $remark === '' ? null : $remark;
+                    $allocations = $this->parseAllocations($newCode, $value('reinvestment allocations'), $amount);
+                    $rows[$line] = $this->matchPayout(
+                        $oldCode,
+                        $allocations,
+                        $parsed->format('Y-m-d'),
+                        $amount,
+                        $payoutType,
+                        $remark === '' ? null : $remark,
+                        $reconcile
+                    );
+                    $results[$line][2] = implode(' | ', array_map(
+                        fn($allocation) => $allocation['code'] . ':' . $allocation['amount'],
+                        $rows[$line]['children']
+                    ));
                     $results[$line][5] = $rows[$line]['payoutId'];
+                } catch (PDOException $error) {
+                    $results[$line][6] = $this->showDatabaseError($line, $error);
+                    $failed = true;
                 } catch (RuntimeException $error) {
                     $results[$line][6] = $error->getMessage();
+                    $failed = true;
                 }
             }
         } finally {
@@ -109,33 +130,40 @@ class MarkReinvestedPayouts extends Command
             ->where('column_name', 'parent_investment_id')
             ->value('data_type');
         $jsonCapable = in_array($column, ['json', 'longtext'], true);
-        $canApply = !$apply || ($jsonCapable && ctype_digit((string) $paidBy) &&
-            (int) $paidBy > 0 && ctype_digit((string) $paidMode));
+        if ($apply && !Schema::hasTable('investment_reinvestment_allocations')) {
+            $this->error('Run the investment reinvestment allocations migration before applying.');
+            return self::FAILURE;
+        }
+        $canApply = !$apply || ($jsonCapable && ($reconcile || (ctype_digit((string) $paidBy) &&
+            (int) $paidBy > 0 && ctype_digit((string) $paidMode))));
 
-        if ($apply && $canApply && !auth()->onceUsingId((int) $paidBy)) {
+        if ($apply && $canApply && !$reconcile && !auth()->onceUsingId((int) $paidBy)) {
             $this->error('The selected payment user does not exist.');
             return self::FAILURE;
         }
 
         $applied = 0;
-        $failed = false;
         foreach ($rows as $line => $row) {
             if ($matches[$row['payoutId']] > 1) {
                 $results[$line][6] = 'Payout matched more than one input row';
+                $failed = true;
                 continue;
             }
             try {
-                $status = DB::transaction(function () use ($row, $apply, $canApply, $paidMode) {
-                    return $this->processPayout($row, $apply && $canApply, $paidMode);
+                $status = DB::transaction(function () use ($row, $apply, $canApply, $paidMode, $reconcile) {
+                    return $this->processPayout($row, $apply && $canApply, $paidMode, $reconcile);
                 }, 3);
                 $results[$line][6] = $status;
-                $applied += (int) ($status === 'Applied');
+                $applied += (int) in_array($status, ['Applied', 'Reconciled'], true);
+            } catch (PDOException $error) {
+                $results[$line][6] = $this->showDatabaseError($line, $error);
+                $failed = true;
             } catch (RuntimeException $error) {
                 $results[$line][6] = $error->getMessage();
                 $failed = true;
             } catch (Throwable $error) {
                 report($error);
-                $results[$line][6] = 'Database error. See Laravel log.';
+                $results[$line][6] = 'Unexpected error. See Laravel log.';
                 $failed = true;
             }
         }
@@ -146,64 +174,150 @@ class MarkReinvestedPayouts extends Command
             $this->warn('Applying requires an array-capable parent_investment_id column and application support for JSON arrays.');
         }
         if (!$canApply) {
-            $this->error('Apply blocked. Check the parent column and supply valid --paid-by and --paid-mode IDs.');
+            $this->error($reconcile ? 'Apply blocked. Check the parent investment column.'
+                : 'Apply blocked. Check the parent column and supply valid --paid-by and --paid-mode IDs.');
         }
         return $canApply && !$failed ? self::SUCCESS : self::FAILURE;
     }
 
-    private function matchPayout(string $oldCode, string $newCode, string $date, string $amount, int $payoutType): array
+    private function showDatabaseError(int $line, PDOException $error): string
     {
+        $sqlState = $error->errorInfo[0] ?? $error->getCode();
+        $driverMessage = $error->errorInfo[2] ?? 'No database driver message available.';
+
+        $this->error("Row {$line} | SQLSTATE {$sqlState} | {$driverMessage}");
+
+        return "Database error ({$sqlState})";
+    }
+
+    private function parseAllocations(string $newCode, string $split, string $amount): array
+    {
+        if ($split === '') {
+            return [$newCode => $amount];
+        }
+
+        $allocations = [];
+        foreach (explode('|', $split) as $index => $entry) {
+            $position = $index + 1;
+            $parts = array_map('trim', explode(':', $entry, 2));
+            if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+                throw new RuntimeException("Allocation #{$position} is missing a code or amount. Use CODE:160000.00.");
+            }
+
+            [$code, $allocated] = $parts;
+            if (isset($allocations[$code])) {
+                throw new RuntimeException("Allocation #{$position} repeats destination {$code}.");
+            }
+
+            if (preg_match('/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/D', $allocated)) {
+                $allocated = str_replace(',', '', $allocated);
+            }
+            if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $allocated) || $this->cents($allocated) <= 0) {
+                throw new RuntimeException(
+                    "Allocation #{$position} for {$code} has invalid amount '{$allocated}'. Use a positive amount such as 160000.00."
+                );
+            }
+            $allocations[$code] = $allocated;
+        }
+
+        if (array_sum(array_map($this->cents(...), $allocations)) !== $this->cents($amount)) {
+            throw new RuntimeException('Allocation amounts must add up to the payout amount in the sheet.');
+        }
+
+        return $allocations;
+    }
+
+    private function cents($amount): int
+    {
+        [$whole, $fraction] = array_pad(explode('.', (string) $amount, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+    }
+
+    private function matchPayout(
+        string $oldCode,
+        array $allocations,
+        string $date,
+        string $amount,
+        int $payoutType,
+        ?string $remark,
+        bool $reconcile
+    ): array {
         $investments = DB::table('investments')->whereNull('deleted_at');
         $old = (clone $investments)->where('investment_code', $oldCode)->limit(2)->get();
-        $new = (clone $investments)->where('investment_code', $newCode)->limit(2)->get();
-        if ($old->count() !== 1 || $new->count() !== 1 || $old[0]->id === $new[0]->id) {
-            throw new RuntimeException('Old and new codes must each identify a distinct active investment record');
+        if ($old->count() !== 1) {
+            throw new RuntimeException('Parent code must identify exactly one investment.');
         }
-        $payouts = DB::table('investor_payouts')
+        $children = [];
+        foreach ($allocations as $code => $allocated) {
+            $child = (clone $investments)->where('investment_code', $code)->limit(2)->get();
+            if ($child->count() !== 1 || $child[0]->id === $old[0]->id || isset($children[$child[0]->id])) {
+                throw new RuntimeException("Destination {$code} must identify a unique, distinct investment.");
+            }
+            $children[$child[0]->id] = ['code' => $child[0]->investment_code, 'amount' => $allocated];
+        }
+        $query = DB::table('investor_payouts')
             ->where('investment_id', $old[0]->id)
             ->where('investor_id', $old[0]->investor_id)
             ->where('payout_type', $payoutType)
             ->where('original_profit_date', $date)
-            ->where('amount_pending', $amount)
-            ->whereNull('deleted_at')
-            ->limit(2)->pluck('id');
+            ->whereNull('deleted_at');
+        if ($reconcile) {
+            $query->where('is_processed', 1)->where('amount_pending', 0)
+                // ->whereExists(function ($query) use ($date, $amount, $remark) {
+                ->whereExists(function ($query) use ($date, $amount) {
+                    $query->selectRaw('1')->from('investor_payment_distributions as distribution')
+                        ->whereColumn('distribution.payout_id', 'investor_payouts.id')
+                        // ->whereDate('distribution.paid_date', $date)
+                        ->where('distribution.amount_paid', $amount)->whereNull('distribution.deleted_at');
+                    // if ($remark !== null) {
+                    //     $query->where('distribution.payment_remarks', $remark);
+                    // }
+                });
+        } else {
+            $query->where('amount_pending', $amount);
+        }
+        $payouts = $query->limit(2)->pluck('id');
         if ($payouts->count() !== 1) {
             throw new RuntimeException($payouts->isEmpty()
-                ? 'No exact payout match. Enter the current pending amount in the sheet.'
+                ? ($reconcile ? 'No settled payout with a matching recorded distribution.'
+                    : 'No exact payout match. Enter the current pending amount in the sheet.')
                 : 'Multiple exact payouts for this type, date and amount');
         }
 
         return [
             'oldId' => $old[0]->id,
-            'newId' => $new[0]->id,
+            'children' => $children,
             'oldCode' => $oldCode,
-            'newCode' => $newCode,
             'date' => $date,
             'amount' => $amount,
             'payoutId' => $payouts[0],
             'payoutType' => $payoutType,
+            'remark' => $remark,
         ];
     }
 
-    private function processPayout(array $row, bool $apply, $paidMode): string
+    private function processPayout(array $row, bool $apply, $paidMode, bool $reconcile): string
     {
         // dd($row);
-        $investments = DB::table('investments')->whereIn('id', [$row['oldId'], $row['newId']])
+        $investments = DB::table('investments')->whereIn('id', [$row['oldId'], ...array_keys($row['children'])])
             ->whereNull('deleted_at')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         $old = $investments->get($row['oldId']);
-        $new = $investments->get($row['newId']);
         $payout = DB::table('investor_payouts')
             ->where('id', $row['payoutId'])
             ->where('investment_id', $row['oldId'])
             ->where('payout_type', $row['payoutType'])
             ->where('original_profit_date', $row['date'])
-            ->where('amount_pending', $row['amount'])
+            ->where('amount_pending', $reconcile ? 0 : $row['amount'])
             ->whereNull('deleted_at')->lockForUpdate()->first();
         if (
-            !$old || !$new || !$payout || $old->investment_code !== $row['oldCode'] ||
-            $new->investment_code !== $row['newCode'] || $old->investor_id !== $payout->investor_id
+            !$old || !$payout || $old->investment_code !== $row['oldCode'] ||
+            $old->investor_id !== $payout->investor_id
         ) {
             return 'Investment or payout changed since matching';
+        }
+
+        if ($reconcile) {
+            return $this->reconcileProcessedPayout($row, $old, $payout, $investments, $apply);
         }
 
         $distributions = DB::table('investor_payment_distributions')
@@ -226,17 +340,16 @@ class MarkReinvestedPayouts extends Command
             return 'Existing payment or distribution';
         }
 
-        $parents = $new->parent_investment_id === null ? [] : json_decode($new->parent_investment_id);
-        if (!is_array($parents)) {
-            return 'Existing parent value must be migrated to a JSON array';
-        }
+        $parentsByChild = $this->parentsByChild($row, $old->id, $investments);
+        $profitRecord = $this->resolveProfitRecord($payout);
         if (!$apply) {
-            return 'Eligible in preview';
-        }
-        if (!in_array((string) $old->id, array_map('strval', $parents), true)) {
-            $parents[] = (int) $old->id;
+            return 'Eligible in preview' . ($profitRecord ? " · profit record #{$profitRecord->id}" : '');
         }
 
+        if ($profitRecord && !$payout->investment_profit_record_id) {
+            DB::table('investor_payouts')->where('id', $payout->id)
+                ->update(['investment_profit_record_id' => $profitRecord->id]);
+        }
         app(InvestorPaymentDistributionService::class)->savePayout([
             'method' => 'single',
             'payout_ids' => [$payout->id],
@@ -248,18 +361,229 @@ class MarkReinvestedPayouts extends Command
             'payment_remarks' => $row['remark'],
         ]);
 
+        $settled = DB::table('investor_payouts')->where('id', $payout->id)->first();
+        if ((int) $settled->is_processed !== 1 || $this->cents($settled->amount_pending) !== 0) {
+            throw new RuntimeException("Payout {$payout->id} was not fully settled.");
+        }
+        if ($profitRecord) {
+            $updated = DB::table('investment_profit_records')->where('id', $profitRecord->id)->first();
+            $expected = $this->cents($profitRecord->released_total_amount) + $pending;
+            $status = $expected === $this->cents($profitRecord->profit_amount) ? 'released' : 'partially_released';
+            if ($this->cents($updated->released_total_amount) !== $expected || $updated->release_status !== $status) {
+                throw new RuntimeException("Profit record {$profitRecord->id} did not sync after payment.");
+            }
+        }
+
         $now = now();
         DB::table('investments')->where('id', $old->id)->update([
             'has_reinvestment' => 1,
             'reinvested_count' => (int) $old->reinvested_count + 1,
             'updated_at' => $now,
         ]);
-        DB::table('investments')->where('id', $new->id)->update([
-            'reinvestment_or_not' => 1,
-            'parent_investment_id' => json_encode($parents, JSON_THROW_ON_ERROR),
-            'updated_at' => $now,
-        ]);
+        foreach ($row['children'] as $childId => $allocation) {
+            DB::table('investment_reinvestment_allocations')->insert([
+                'payout_id' => $payout->id,
+                'parent_investment_id' => $old->id,
+                'child_investment_id' => $childId,
+                'allocated_amount' => $allocation['amount'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('investments')->where('id', $childId)->update([
+                'reinvestment_or_not' => 1,
+                'parent_investment_id' => json_encode($parentsByChild[$childId], JSON_THROW_ON_ERROR),
+                'updated_at' => $now,
+            ]);
+        }
+
+        if ((int) $payout->payout_type === 6 && $payout->bifurcation_id) {
+            $withdrawal = DB::table('partial_withdrawal_bifurcations')
+                ->where('id', $payout->bifurcation_id)->where('investment_id', $old->id)
+                ->whereNull('deleted_at')->lockForUpdate()->first();
+            $source = DB::table('investments')->where('id', $old->id)->first();
+            if (
+                $withdrawal && $withdrawal->balance_amount !== null && $source->investment_amount !== null
+                && $this->cents($withdrawal->balance_amount) === 0
+                && $this->cents($source->investment_amount) === 0
+                && $this->cents($withdrawal->withdrawal_amount) === $pending
+                && (int) $source->terminate_status !== 2
+            ) {
+                terminateStatusChange($old->id);
+            }
+        }
 
         return 'Applied';
+    }
+
+    private function reconcileProcessedPayout(array $row, object $old, object $payout, $investments, bool $apply): string
+    {
+        $distributions = DB::table('investor_payment_distributions')->where('payout_id', $payout->id)
+            ->whereNull('deleted_at')->orderByDesc('paid_date')->orderByDesc('id')->lockForUpdate()->get();
+        // $matches = $distributions->filter(
+        //     fn($payment) =>
+        //     substr((string) $payment->paid_date, 0, 10) === $row['date']
+        //         && $this->cents($payment->amount_paid) === $this->cents($row['amount'])
+        //     // && ($row['remark'] === null || $payment->payment_remarks === $row['remark'])
+        // );
+
+        $matches = $distributions->filter(
+            fn($payment) =>
+            $this->cents($payment->amount_paid)
+                === $this->cents($row['amount'])
+        );
+        $paid = $this->cents($payout->amount_paid);
+        if (
+            (int) $payout->is_processed !== 1 || $matches->count() !== 1
+            || $paid !== $this->cents($payout->payout_amount)
+            || $paid !== $distributions->sum(fn($payment) => $this->cents($payment->amount_paid))
+        ) {
+            throw new RuntimeException("Payout {$payout->id} needs one matching distribution and a reconciled payment total.");
+        }
+
+        $parentsByChild = $this->parentsByChild($row, $old->id, $investments);
+        $allocations = DB::table('investment_reinvestment_allocations')->where('payout_id', $payout->id);
+        $existing = Schema::hasTable('investment_reinvestment_allocations')
+            ? (clone $allocations)->lockForUpdate()->get()->keyBy('child_investment_id')
+            : collect();
+        foreach ($existing as $childId => $allocation) {
+            if (
+                (int) $allocation->parent_investment_id !== (int) $old->id || !isset($row['children'][$childId])
+                || $this->cents($allocation->allocated_amount) !== $this->cents($row['children'][$childId]['amount'])
+            ) {
+                throw new RuntimeException("Payout {$payout->id} has a conflicting recorded allocation.");
+            }
+        }
+
+        $profitRecord = $this->findProfitRecord($payout);
+        $releaseStatus = null;
+        if ($profitRecord) {
+            $monthStart = substr($profitRecord->profit_release_month, 0, 7) . '-01';
+            $nextMonth = (new DateTimeImmutable($monthStart))->modify('+1 month')->format('Y-m-d');
+            $otherPayouts = DB::table('investor_payouts')
+                ->where('investment_id', $old->id)->where('payout_type', 1)
+                ->whereNull('bifurcation_id')->whereNull('deleted_at')->where('id', '!=', $payout->id)
+                ->where(function ($query) use ($profitRecord, $monthStart, $nextMonth) {
+                    $query->where('investment_profit_record_id', $profitRecord->id)
+                        ->orWhere(function ($query) use ($monthStart, $nextMonth) {
+                            $query->whereNull('investment_profit_record_id')
+                                ->where('original_profit_date', '>=', $monthStart)
+                                ->where('original_profit_date', '<', $nextMonth);
+                        });
+                })->exists();
+            $profit = $this->cents($profitRecord->profit_amount);
+            if (
+                $otherPayouts || in_array($profitRecord->release_status, ['hold', 'cancelled'], true)
+                || $paid > $profit || $this->cents($profitRecord->released_total_amount) > $paid
+                || ($profitRecord->release_status === 'released' && $paid !== $profit)
+            ) {
+                throw new RuntimeException("Profit record {$profitRecord->id} needs manual reconciliation.");
+            }
+            $releaseStatus = $paid === $profit ? 'released' : 'partially_released';
+        }
+
+        if (!$apply) {
+            return 'Eligible for reconciliation' . ($profitRecord ? " · profit record #{$profitRecord->id} → {$releaseStatus}" : '');
+        }
+
+        $now = now();
+        if ($profitRecord) {
+            if (!$payout->investment_profit_record_id) {
+                DB::table('investor_payouts')->where('id', $payout->id)
+                    ->update(['investment_profit_record_id' => $profitRecord->id, 'updated_at' => $now]);
+            }
+            if ($this->cents($profitRecord->released_total_amount) !== $paid || $profitRecord->release_status !== $releaseStatus) {
+                $latest = $distributions->first();
+                DB::table('investment_profit_records')->where('id', $profitRecord->id)->update([
+                    'released_total_amount' => $payout->amount_paid,
+                    'release_status' => $releaseStatus,
+                    'last_released_at' => substr((string) $latest->paid_date, 0, 10) ?: null,
+                    'last_released_by' => $latest->paid_by,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        foreach ($row['children'] as $childId => $allocation) {
+            if (!$existing->has($childId)) {
+                $allocations->insert([
+                    'payout_id' => $payout->id,
+                    'parent_investment_id' => $old->id,
+                    'child_investment_id' => $childId,
+                    'allocated_amount' => $allocation['amount'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+            DB::table('investments')->where('id', $childId)->update([
+                'reinvestment_or_not' => 1,
+                'parent_investment_id' => json_encode($parentsByChild[$childId], JSON_THROW_ON_ERROR),
+            ]);
+        }
+        DB::table('investments')->where('id', $old->id)->update(['has_reinvestment' => 1]);
+
+        return 'Reconciled';
+    }
+
+    private function parentsByChild(array $row, int $parentId, $investments): array
+    {
+        $parentsByChild = [];
+        foreach ($row['children'] as $childId => $allocation) {
+            $child = $investments->get($childId);
+            if (!$child || $child->investment_code !== $allocation['code']) {
+                throw new RuntimeException("Destination {$allocation['code']} changed since matching.");
+            }
+            $parents = $child->parent_investment_id === null ? [] : json_decode($child->parent_investment_id);
+            if (!is_array($parents)) {
+                throw new RuntimeException("Destination {$allocation['code']} requires an array of parent investment IDs.");
+            }
+            if (!in_array((string) $parentId, array_map('strval', $parents), true)) {
+                $parents[] = $parentId;
+            }
+            $parentsByChild[$childId] = $parents;
+        }
+
+        return $parentsByChild;
+    }
+
+    private function findProfitRecord(object $payout): ?object
+    {
+        if ((int) $payout->payout_type !== 1 || $payout->bifurcation_id) {
+            return null;
+        }
+
+        $query = DB::table('investment_profit_records')
+            ->where('investment_id', $payout->investment_id)
+            ->where('investor_id', $payout->investor_id)
+            ->where('profit_amount', '>', 0)
+            ->whereNull('deleted_at');
+
+        if ($payout->investment_profit_record_id) {
+            $query->where('id', $payout->investment_profit_record_id);
+        } else {
+            $query->whereDate('profit_release_month', $payout->original_profit_date);
+        }
+        $matches = $query->orderBy('id')->limit(2)->lockForUpdate()->get();
+        if ($matches->count() !== 1) {
+            throw new RuntimeException("Payout {$payout->id} requires one verified profit record.");
+        }
+        return $matches->first();
+    }
+
+    private function resolveProfitRecord(object $payout): ?object
+    {
+        $record = $this->findProfitRecord($payout);
+        if (!$record) {
+            return null;
+        }
+        $released = $this->cents($record->released_total_amount);
+        if (
+            in_array($record->release_status, ['hold', 'cancelled', 'released'], true)
+            || $released < $this->cents($payout->amount_paid)
+            || $released + $this->cents($payout->amount_pending) > $this->cents($record->profit_amount)
+        ) {
+            throw new RuntimeException("Reconcile profit record {$record->id} before reinvesting this payout.");
+        }
+
+        return $record;
     }
 }
