@@ -72,7 +72,8 @@ class MarkReinvestedPayouts extends Command
                 $type = $value('payout type');
                 $date = $value('payout date');
                 $remark = $value('remark');
-                $dateFormat = preg_match('/^\d{4}-/', $date) ? 'Y-m-d' : 'd-m-Y';
+                // $dateFormat = preg_match('/^\d{4}-/', $date) ? 'Y-m-d' : 'd-m-Y';
+                $dateFormat = preg_match('/^\d{4}-/', $date) ? 'Y-m-d' : (str_contains($date, '/') ? 'd/m/Y' : 'd-m-Y');
                 $parsed = DateTimeImmutable::createFromFormat('!' . $dateFormat, $date);
                 $amount = $value('payout amount');
                 $results[$line] = [$line, $oldCode, $newCode, $date, $amount, '', ''];
