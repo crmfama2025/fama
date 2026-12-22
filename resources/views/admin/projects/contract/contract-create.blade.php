@@ -550,6 +550,20 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <div class="col-md-3 customer_div mt-2 d-none">
+                                                        {{-- <div class=""> --}}
+                                                            <label for="customer_id">Customer</label>
+                                                            <select class="form-control select2" name="contract[tenant_id]" id="customer_id" style="width: 100%;">
+                                                                <option value="">Select Customer</option>
+                                                                @foreach ($customers as $customer)
+                                                                    <option value="{{ $customer->id }}"
+                                                                        {{ (string) old('contract.tenant_id', $contract->tenant_id ?? '') === (string) $customer->id ? 'selected' : '' }}>
+                                                                        {{ $customer->tenant_name }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        {{-- </div> --}}
+                                                    </div>
                                                 </div>
                                                 <button class="btn btn-info prevBtn" type="button">Previous</button>
                                                 <button class="btn btn-info nextBtn" type="button">Next</button>
@@ -1184,5 +1198,22 @@
 
             $("#indirect_contract_id").html(options).trigger('change');
         }
+    </script>
+    <script>
+        function toggleCustomer() {
+            const isB2B = $('#btob').is(':checked');
+
+            $('.customer_div').toggleClass('d-none', !isB2B);
+
+            if (!isB2B) {
+                $('#customer_id').val('').trigger('change');
+            }
+        }
+
+        $(document).ready(function() {
+            $(document).on('change', 'input[name="unit[business_type]"]', toggleCustomer);
+            $('#contract_type').on('change', toggleCustomer);
+            toggleCustomer();
+        });
     </script>
 @endsection
