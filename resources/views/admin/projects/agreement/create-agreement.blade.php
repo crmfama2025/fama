@@ -993,9 +993,9 @@
                 // let receivableValue = parseFloat(
                 //     selectedContract.contract_payment_receivables?.[i]?.receivable_amount || 0
                 // );
-                const receivableSource = (remainingReceivables && remainingReceivables.length > 0)
-                    ? remainingReceivables
-                    : selectedContract.contract_payment_receivables;
+                const receivableSource = (remainingReceivables && remainingReceivables.length > 0) ?
+                    remainingReceivables :
+                    selectedContract.contract_payment_receivables;
 
                 let receivableValue = parseFloat(receivableSource?.[i]?.receivable_amount || 0);
                 let totalreceivable = parseFloat(selectedContract?.contract_rentals
@@ -1312,6 +1312,7 @@
             if (contract.contract_type_id == 2) {
                 $('#tenant_details_card').addClass('d-none');
                 $('#tenant_select_div').removeClass('d-none');
+                teanantSelectChange(contract, contract.contract_unit);
                 let uniDetails = [];
                 // console.log('Agreemant :', agreement);
                 if (editedUnit && Array.isArray(editedUnit) && editedUnit.length > 0) {
@@ -1416,6 +1417,7 @@
                 } else {
                     $('#tenant_details_card').addClass('d-none');
                     $('#tenant_select_div').removeClass('d-none');
+                    teanantSelectChange(contract, contract.contract_unit);
                     // $('#document-step').addClass('d-none');
                     // $('#documemnt-step-trigger').addClass('d-none');
                 }
@@ -1556,6 +1558,16 @@
 
         }
 
+        function teanantSelectChange(contract, contractUnit) {
+            // console.log('contract:', contract);
+            // console.log('contractUnit:', contractUnit);
+
+            if (contract.tenant_id != null) {
+                // console.log('Tenant ID:', contract.tenant_id);
+                $('#tenant_id').val(contract.tenant_id).trigger('change');
+            }
+
+        }
 
 
         $(document).on('change', '.unit_type_id', function() {
@@ -1778,7 +1790,8 @@
                     // console.log("selectedUnit.subunits", subunits);
                     subunits.forEach(sub => {
                         if (!selectedSubunit.includes(sub.id)) {
-                            const isSelected = (String(sub.id) === String(salestenantSubUnitId)) ? 'selected' : '';
+                            const isSelected = (String(sub.id) === String(salestenantSubUnitId)) ? 'selected' :
+                                '';
 
                             options += `<option value="${sub.id}" ${isSelected}>${sub.subunit_no}</option>`;
                         }
