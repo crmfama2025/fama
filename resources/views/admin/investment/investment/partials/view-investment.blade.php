@@ -89,13 +89,15 @@
                                 Grand Total
                             </td>
 
+                            <td class="text-right">
+                                {{ number_format($allocations->flatten(1)->where('payout_type', 6)->sum('total'), 2) }}
+                            </td>
+
+
                             <td class="text-right text-success">
                                 {{ number_format($allocations->flatten(1)->where('payout_type', 1)->sum('total'), 2) }}
                             </td>
 
-                            <td class="text-right">
-                                {{ number_format($allocations->flatten(1)->where('payout_type', 6)->sum('total'), 2) }}
-                            </td>
 
                             <td class="text-right pr-3 text-teal">
                                 {{ number_format($totalReinvested, 2) }}
