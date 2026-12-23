@@ -544,5 +544,50 @@ color: white;
     margin-top: 4px;
 }
 
+.reinvestment-card {
+    max-width: 950px;
+    width: 100%;
+    border-color: #d5e8eb;
+    background-color: #f4fafb;
+}
+
+.reinvestment-card .card-header {
+    background-color: #eaf5f7;
+}
+
+.reinvestment-table-wrap {
+    max-height: 350px;
+    overflow: auto;
+}
+
+.reinvestment-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.reinvestment-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: #e7f1f4;
+    z-index: 2;
+}
+
+.reinvestment-table tbody td {
+    background-color: #ffffff;
+}
+
+.reinvestment-table tbody tr:nth-child(even) td {
+    background-color: #f5f9fa;
+}
+
+.reinvestment-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    background-color: #dceef1;
+    border-top: 2px solid #b5d8de;
+    font-weight: 700;
+    padding: 12px;
+    z-index: 3;
+}
 
 

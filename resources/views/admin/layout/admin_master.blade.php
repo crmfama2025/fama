@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="{{ asset('css/adminlte.css') }}">
 
     <!-- custom style -->
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/main.css') }}?v=4">
 </head>
 <!--
 `body` tag options:
@@ -238,7 +238,8 @@
                             }
 
                             if (
-                                (request()->is(['invest*']) && !request()->is(['investmentReport*', 'investor_bank*'])) ||
+                                (request()->is(['invest*']) &&
+                                    !request()->is(['investmentReport*', 'investor_bank*'])) ||
                                 request()->is(['payout/*'])
                             ) {
                                 $invest = 1;
@@ -329,7 +330,13 @@
                                             </a>
                                         </li>
                                     @endif
-                                    @if (Gate::any(['Investor_Bank', 'investor_bank.add', 'investor_bank.view', 'investor_bank.edit', 'investor_bank.delete']))
+                                    @if (Gate::any([
+                                            'Investor_Bank',
+                                            'investor_bank.add',
+                                            'investor_bank.view',
+                                            'investor_bank.edit',
+                                            'investor_bank.delete',
+                                        ]))
                                         <li class="nav-item">
                                             <a href="{{ route('investor_bank_master.index') }}"
                                                 class="nav-link {{ request()->is('master-investor-bank*') ? 'active' : '' }}">
@@ -464,7 +471,7 @@
                                     @if (hasPermission(auth()->id(), ['investor'], $companyId = null))
                                         <li class="nav-item ">
                                             <a href="{{ route('investor.index') }}"
-    class="nav-link {{ request()->is('investor*') && !request()->is('investorPayout*') && !request()->is('investor-guardian*') && !request()->is('investor_bank*') ? 'active' : '' }}">
+                                                class="nav-link {{ request()->is('investor*') && !request()->is('investorPayout*') && !request()->is('investor-guardian*') && !request()->is('investor_bank*') ? 'active' : '' }}">
                                                 <i class="far fa-circle nav-icon"></i>
                                                 <p>Investors</p>
                                             </a>

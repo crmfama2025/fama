@@ -1,11 +1,22 @@
 @php
     $parents = $investment->parentInvestment()->orderBy('investment_code')->get();
 
-    $allocations = DB::table('investment_reinvestment_allocations')
-        ->where('child_investment_id', $investment->id)
-        ->groupBy('parent_investment_id')
-        ->selectRaw('parent_investment_id, SUM(allocated_amount) as total')
-        ->pluck('total', 'parent_investment_id');
+    $allocations = DB::table('investment_reinvestment_allocations as a')
+        ->join('investor_payouts as p', 'p.id', '=', 'a.payout_id')
+        ->where('a.child_investment_id', $investment->id)
+        ->whereNull('p.deleted_at')
+        ->selectRaw(
+            '
+            a.parent_investment_id,
+            p.payout_type,
+            SUM(a.allocated_amount) as total
+        ',
+        )
+        ->groupBy('a.parent_investment_id', 'p.payout_type')
+        ->get()
+        ->groupBy('parent_investment_id');
+
+    $totalReinvested = $allocations->flatten(1)->sum('total');
 @endphp
 
 @if ($parents->isNotEmpty())
@@ -14,47 +25,112 @@
             <h3 class="card-title text-teal text-bold">
                 <i class="fas fa-exchange-alt mr-2"></i>
                 Reinvestment Details
-                <small class="text-muted ml-2">
-                    ({{ $parents->count() }} investments)
-                </small>
             </h3>
+            <span class="float-right text-muted">
+                {{ $parents->count() }} Investments
+            </span>
         </div>
 
         <div class="card-body p-3">
-            <div class="row">
-                @foreach ($parents as $parent)
-                    <div class="col-xl-3 col-lg-4 col-md-6 mb-2">
-                        <div
-                            class="d-flex align-items-center
-                                    justify-content-between
-                                    border rounded bg-light px-3 py-2">
+            <div class="table-responsive reinvestment-table-wrap">
+                <table class="table table-sm table-hover mb-0 reinvestment-table">
+                    <thead class="bg-light" style="position: sticky; top: 0; z-index: 1;">
+                        <tr>
+                            <th>Sl.No</th>
+                            <th>Investment Date</th>
+                            <th class="pl-3">Parent Investment</th>
+                            <th class="text-right">Withdrawal / Settlement</th>
+                            <th class="text-right">Profit</th>
+                            <th class="text-right pr-3">Total (AED)</th>
+                        </tr>
+                    </thead>
 
-                            <a href="{{ route('investment.show', $parent->id) }}"
-                                class="text-info font-weight-bold mr-2">
-                                {{ $parent->investment_code }}
-                            </a>
+                    <tbody>
+                        @foreach ($parents as $parent)
+                            @php
+                                $items = $allocations->get($parent->id, collect());
 
-                            <span class="font-weight-bold text-dark">
-                                {{ $allocations->has($parent->id) ? number_format($allocations[$parent->id], 2) : '-' }}
-                            </span>
+                                $profit = $items->where('payout_type', 1)->sum('total');
 
-                        </div>
-                    </div>
-                @endforeach
+                                $settlement = $items->where('payout_type', 6)->sum('total');
+                            @endphp
+
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td class="pl-3 py-2">
+                                    {{ dateFormatChange($parent->investment_date, 'd/m/Y') }}
+                                </td>
+
+                                <td class="pl-3 py-2">
+                                    <a href="{{ route('investment.show', $parent->id) }}"
+                                        class="text-info font-weight-bold">
+                                        {{ $parent->investment_code }}
+                                    </a>
+                                </td>
+
+                                <td class="text-right">
+                                    {{ $settlement > 0 ? number_format($settlement, 2) : '—' }}
+                                </td>
+
+                                <td class="text-right text-success">
+                                    {{ $profit > 0 ? number_format($profit, 2) : '—' }}
+                                </td>
+
+                                <td class="text-right pr-3 font-weight-bold">
+                                    {{ number_format($items->sum('total'), 2) }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot class="bg-light">
+                        <tr class="font-weight-bold" style="position: sticky; bottom: 0; z-index: 1;">
+
+                            <td class="pl-3 py-3" colspan="3">
+                                Grand Total
+                            </td>
+
+                            <td class="text-right text-success">
+                                {{ number_format($allocations->flatten(1)->where('payout_type', 1)->sum('total'), 2) }}
+                            </td>
+
+                            <td class="text-right">
+                                {{ number_format($allocations->flatten(1)->where('payout_type', 6)->sum('total'), 2) }}
+                            </td>
+
+                            <td class="text-right pr-3 text-teal">
+                                {{ number_format($totalReinvested, 2) }}
+                            </td>
+
+                        </tr>
+                    </tfoot>
+                </table>
             </div>
         </div>
 
-        <div class="card-footer bg-light border-top">
-            <div class="d-flex justify-content-between align-items-center">
-                <span class="font-weight-bold text-muted">
-                    Total Reinvested Amount
-                </span>
+        {{-- <div class="card-footer bg-light">
+            <div class="row text-center">
+                <div class="col-md-4 border-right">
+                    <small class="text-muted">Total Profit</small>
+                    <h5 class="text-success font-weight-bold mb-0">
+                        {{ number_format($allocations->flatten(1)->where('payout_type', 1)->sum('total'), 2) }}
+                    </h5>
+                </div>
 
-                <span class="h5 mb-0 font-weight-bold text-teal">
-                    AED {{ number_format($allocations->sum(), 2) }}
-                </span>
+                <div class="col-md-4 border-right">
+                    <small class="text-muted">Total Withdrawal / Settlement</small>
+                    <h5 class="font-weight-bold mb-0">
+                        {{ number_format($allocations->flatten(1)->where('payout_type', 6)->sum('total'), 2) }}
+                    </h5>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Total Reinvested</small>
+                    <h5 class="text-teal font-weight-bold mb-0">
+                        AED {{ number_format($totalReinvested, 2) }}
+                    </h5>
+                </div>
             </div>
-        </div>
+        </div> --}}
     </div>
 @endif
 {{-- @if ($investment->parentInvestment)
