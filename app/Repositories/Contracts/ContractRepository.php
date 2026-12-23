@@ -489,8 +489,18 @@ class ContractRepository
             ->leftJoin('contract_rentals', 'contract_rentals.contract_id', '=', 'contracts.id')
             ->where('contract_renewal_status', '!=', '1')
             ->where('renew_reject_status', '=', '0')
-            ->where('contract_status', '>=', '7')
+            // ->where('contract_status', '>=', '7')
+            ->where(function ($q) {
+                $q->where(function ($sub) {
+                    $sub->where('contracts.contract_status', '>=', 7);
+                })
+                ->orWhere(function ($sub) {
+                    $sub->where('contracts.contract_status', 2)
+                        ->where('contracts.is_vendor_contract_uploaded', 1);
+                });
+            })
             ->whereNotIn('contract_status', [9, 10])
+
             ->whereHas('contract_detail', function ($q) use ($twoMonthsLater) {
                 $q->where('end_date', '<=', $twoMonthsLater);
             });
