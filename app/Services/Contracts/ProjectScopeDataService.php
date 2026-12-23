@@ -112,6 +112,10 @@ class ProjectScopeDataService
             'no_of_floors' => $contract->contract_unit?->no_of_floors,
             'floor_numbers' => $contract->contract_unit?->floor_numbers,
             'parent' => $contract->parent ?? '',
+
+            'makani_number' => $contract->property?->makani_number ?? '',
+            'customer_name' => $contract->tenant?->tenant_name ?? '',
+            'business_type' => $contract->contract_unit->business_type
         ];
     }
 

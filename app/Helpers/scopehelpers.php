@@ -34,6 +34,17 @@ function renderSummary($sheet, $contract, $title)
     $parent = $contract['parent'];
     $renewalNumber = (is_object($parent)) ? $parent->project_number : null;
 
+    if($renewalNumber == null){
+      $label = 'Makani Number';
+      $value = $contract['makani_number'];
+
+    }
+    else{
+      $label = 'Renewal Number';
+      $value = $renewalNumber;
+    }
+
+
     $summaryArr = [
         ['Company Name', '', $contract['company_name'], '', '', '', '', '', '', ''],
         ['Building Name', '', $contract['property_name'], '', '', '', 'OTC', '', 'Furniture', ''],
@@ -50,13 +61,25 @@ function renderSummary($sheet, $contract, $title)
         ['Final Cost', '', $contract['final_cost'], '', '', '', 'Total Rental', '', $contract['total_rental'], ''],
         ['Initial Investment', '', $contract['initial_investment'], '', '', '',  'Plot Number', '', $contract['plot_no'], ''],
         ['Expected Profit', '', $contract['expected_profit'], '', '', '',  'Renewal Status', '', $contract['renewal_status'], ''],
-        ['ROI', '', $contract['roi'] . '%', '', '', '', 'Renewal Number', '', $renewalNumber, ''],
+        ['ROI', '', $contract['roi'] . '%', '', '', '', $label, '', $value, ''],
+        // ['ROI', '', $contract['roi'] . '%', '', '', '', 'Renewal Number', '', $renewalNumber, ''],
     ];
+
+
+    $customerNameRow = null;
+
+    if ($contract['business_type'] == 1) { // Check if it is B2B
+        $customerNameRow = ['', '', '', '', '', '', 'Customer Name', '', $contract['customer_name'], ''];
+    }
+
+    if ($customerNameRow !== null) {
+        $summaryArr[] = $customerNameRow;
+    }
 
     // Write the array starting at row 2
     $sheet->fromArray($summaryArr, null, 'A2');
 
-    // Apply style for all rows in the summary table
+    // Apply style for all rows in the summary table$
     $lastSummRow = 2 + count($summaryArr) - 1;
 
     // Merge the third value (column C) across C, D, E for each row
@@ -64,7 +87,7 @@ function renderSummary($sheet, $contract, $title)
         $currentRow = $i + 2; // because array starts at row 2
         // Merge columns C (3), D (4), E (5) for this row
         $sheet->mergeCells("C{$currentRow}:E{$currentRow}");
-        $sheet->mergeCells("F{$currentRow}:F{$lastSummRow}");
+        // $sheet->mergeCells("F{$currentRow}:F{$lastSummRow}");
         $sheet->mergeCells("G{$currentRow}:H{$currentRow}");
         $sheet->mergeCells("I{$currentRow}:J{$currentRow}");
 
@@ -108,6 +131,45 @@ function renderSummary($sheet, $contract, $title)
             ],
         ],
     ]);
+
+    if ($customerNameRow !== null) { // Only for B2B
+        $customerNameRow = 2 + count($summaryArr) - 1;
+
+        $sheet->mergeCells("A{$customerNameRow}:F{$customerNameRow}");
+        $sheet->getStyle("A{$customerNameRow}:F{$customerNameRow}")->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'alignment' => [
+                'horizontal' => 'center',
+                'vertical' => 'center',
+            ],
+            'borders' => [
+            'allBorders' => [
+                'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_NONE,
+            ],
+        ],
+        ]);
+        $sheet->getStyle("G{$customerNameRow}:J{$customerNameRow}")->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'color' => ['rgb' => 'FFFF00'],
+            ],
+            'alignment' => [
+                'horizontal' => 'center',
+                'vertical' => 'center',
+            ],
+            'borders' => [
+            'allBorders' => [
+                'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_NONE,
+            ],
+        ],
+        ]);
+    }
+
 }
 
 function renderUnitDetails($sheet, $contract)
