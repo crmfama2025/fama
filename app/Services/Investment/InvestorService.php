@@ -810,12 +810,13 @@ class InvestorService
                     'has_partial_withdrawal' => 1,
                     'investment_amount' => $balance_investment_amount,
                     'total_withdrawn_amount' => $totalWithdrawnAmount,
+                    'investment_amount_arabic' => numberToArabicWords($balance_investment_amount)
                 ];
 
                 $isTermination = abs($availableBalance - $withdrawalAmount) < 0.01;
-                if ($isTermination && !empty($data['requested_date']) && !empty($data['withdrawal_date'])) {
-                    $investmentData['investment_status'] = 1;
-                }
+                // if ($isTermination && !empty($data['requested_date']) && !empty($data['withdrawal_date'])) {
+                //     $investmentData['investment_status'] = 1;
+                // }
 
                 $this->investmentRepository->update($investmentId, $investmentData);
 
@@ -1189,8 +1190,9 @@ class InvestorService
                             'termination_date'            => null,
                             'termination_duration'        => null,
                             'termination_requested_by'    => null,
-                            'investment_status'           => 0,
+                            'investment_status'           => 1,
                             'investment_amount'           => $investment->investment_amount + $old->withdrawal_amount,
+                            'investment_amount_arabic'    => numberToArabicWords($investment->investment_amount + $old->withdrawal_amount),
                             'total_withdrawn_amount'      => $investment->total_withdrawn_amount - $old->withdrawal_amount,
                         ]);
                     } else {
@@ -1198,6 +1200,7 @@ class InvestorService
                         // PARTIAL revert
                         $this->investmentRepository->update($old->investment_id, [
                             'investment_amount'          => $investment->investment_amount + $old->withdrawal_amount,
+                            'investment_amount_arabic'    => numberToArabicWords($investment->investment_amount + $old->withdrawal_amount),
                             'total_withdrawn_amount'     => $investment->total_withdrawn_amount - $old->withdrawal_amount,
                         ]);
                     }
@@ -1224,12 +1227,13 @@ class InvestorService
                 $investmentData = [
                     'has_partial_withdrawal' => 1,
                     'investment_amount' => $balance_investment_amount,
+                    'investment_amount_arabic'=> numberToArabicWords($balance_investment_amount),
                     'total_withdrawn_amount' => $totalWithdrawnAmount,
                     'withdrawal_month_profit' => $row['profit']
                 ];
 
                 $isTermination = abs($availableBalance - $withdrawalAmount) < 0.01;
-                $investmentData['investment_status'] = ($isTermination && !empty($data['requested_date']) && !empty($data['withdrawal_date'])) ? 0 : 1;
+                // $investmentData['investment_status'] = ($isTermination && !empty($data['requested_date']) && !empty($data['withdrawal_date'])) ? 0 : 1;
 
                 $this->investmentRepository->update($investmentId, $investmentData);
 
@@ -1524,6 +1528,7 @@ class InvestorService
 
                 // Restore investment amount
                 $investment->investment_amount = $withdrawal->previous_amount;
+                $investment->investment_amount_arabic = numberToArabicWords($withdrawal->previous_amount);
 
                 // Reverse withdrawn amount
                 $investment->total_withdrawn_amount =

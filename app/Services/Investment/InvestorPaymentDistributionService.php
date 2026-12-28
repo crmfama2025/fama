@@ -1000,7 +1000,7 @@ class InvestorPaymentDistributionService
                     // bifurcation table update on withdrawal payout
                     updateBifuractionOnWithdrawal($bifurcation, $balance, $distributionData->amount_paid);
 
-                    if ($investment->terminate_status == 1 && $balance == 0) {
+                    if ($balance == 0 && ($investment->terminate_status == 1 || $investment->investment_amount == 0)) {
                         terminateStatusChange($investment->id);
                     }
 
