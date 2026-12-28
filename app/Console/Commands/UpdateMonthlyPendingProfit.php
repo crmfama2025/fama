@@ -169,12 +169,28 @@ class UpdateMonthlyPendingProfit extends Command
     ): void {
         $eligible = $this->unpaidSchedule($investment);
 
+        // A full ordinary withdrawal can leave the investment active without a termination date.
+        $cutoff = (clone $withdrawals)
+            ->where('withdrawal_amount', '>', 0)
+            ->where('balance_amount', 0)
+            ->whereNotNull('withdrawal_date')
+            ->orderByDesc('withdrawal_date')
+            ->orderByDesc('id')
+            ->value('withdrawal_date');
+        $fullyWithdrawn = $cutoff && is_numeric($investment->investment_amount)
+            && (float) $investment->investment_amount === 0.0;
+        if ($fullyWithdrawn) {
+            // $eligible->whereDate('profit_release_month', '<', CarbonImmutable::parse($cutoff)->toDateString());
+            $eligible->whereDate('profit_release_month', '<', CarbonImmutable::parse($cutoff)->startOfMonth()->toDateString());
+        }
+
         if ($terminationDate) {
             $eligible->whereDate('profit_release_month', '<=', $terminationDate->toDateString());
         }
 
         // Preserve withdrawal-profit priority for ordinary withdrawals and short-term cases.
-        if (!$investment->next_profit_release_date && !$terminationDate) {
+        // if (!$investment->next_profit_release_date && !$terminationDate) {
+        if ($fullyWithdrawn || (!$investment->next_profit_release_date && !$terminationDate)) {
             $this->syncNextProfitDate($investment, $eligible);
         }
 
@@ -182,7 +198,9 @@ class UpdateMonthlyPendingProfit extends Command
             ? CarbonImmutable::parse($investment->next_profit_release_date)->startOfDay()
             : null;
 
-        if ($next && $next->lte($today->endOfMonth())) {
+        // if ($next && $next->lte($today->endOfMonth())) {
+        // Final withdrawal profit can still be due after the schedule runs out.
+        if ($fullyWithdrawn || ($next && $next->lte($today->endOfMonth()))) {
             $withdrawalProfits = (clone $withdrawals)
                 ->whereDate('withdrawal_date', '<=', $today->endOfMonth()->toDateString())
                 ->where('profit_payout_status', '!=', 2)
@@ -193,7 +211,8 @@ class UpdateMonthlyPendingProfit extends Command
                 foreach ($withdrawalProfits as $row) {
                     $this->queueWithdrawalPayout($investment, $row, 1, $today);
                 }
-            } elseif ($next->lt($today->startOfMonth())) {
+                // } elseif ($next->lt($today->startOfMonth())) {
+            } elseif ($fullyWithdrawn || $next->lt($today->startOfMonth())) {
                 // An overdue release date allows catch-up across earlier months.
                 $this->queueDueSchedule($investment, $eligible, $today);
             } else {
