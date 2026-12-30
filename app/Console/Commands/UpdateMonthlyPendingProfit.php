@@ -416,7 +416,7 @@ class UpdateMonthlyPendingProfit extends Command
     ) {
         $type = (int) $payout_type;
         $investorId = $investment->investor_id;
-        $referenceId = $bifurcationId;
+        $referenceId = null;
         $recordId = $profitRecord?->id;
         $batchMonth = $currentMonth->format('Y-m');
         $identity = ['investment_id' => $investment->id, 'payout_type' => $type];

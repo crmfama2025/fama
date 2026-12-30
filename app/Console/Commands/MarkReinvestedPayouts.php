@@ -317,8 +317,28 @@ class MarkReinvestedPayouts extends Command
             return 'Investment or payout changed since matching';
         }
 
+        // savePayout may complete the termination itself. Keep the pre-payment status.
+        $requested = (int) $payout->payout_type === 6 && (int) $old->terminate_status === 1;
+        if ($requested) {
+            $withdrawal = DB::table('partial_withdrawal_bifurcations')
+                ->where('id', $payout->bifurcation_id)->where('investment_id', $old->id)
+                ->whereNull('deleted_at')->lockForUpdate()->first();
+            if (
+                !$withdrawal || $withdrawal->balance_amount === null
+                || $this->cents($withdrawal->balance_amount) !== 0
+                || $this->cents($withdrawal->withdrawal_amount) !== $this->cents($payout->payout_amount)
+            ) {
+                throw new RuntimeException("Verify the final withdrawal for payout {$payout->id} before terminating.");
+            }
+        }
+
         if ($reconcile) {
-            return $this->reconcileProcessedPayout($row, $old, $payout, $investments, $apply);
+            // return $this->reconcileProcessedPayout($row, $old, $payout, $investments, $apply);
+            $result = $this->reconcileProcessedPayout($row, $old, $payout, $investments, $apply);
+            if ($requested && $apply) {
+                $this->finishTermination($old, $payout);
+            }
+            return $result . ($requested && !$apply ? ' · will terminate parent' : '');
         }
 
         $distributions = DB::table('investor_payment_distributions')
@@ -344,7 +364,9 @@ class MarkReinvestedPayouts extends Command
         $parentsByChild = $this->parentsByChild($row, $old->id, $investments);
         $profitRecord = $this->resolveProfitRecord($payout);
         if (!$apply) {
-            return 'Eligible in preview' . ($profitRecord ? " · profit record #{$profitRecord->id}" : '');
+            // return 'Eligible in preview' . ($profitRecord ? " · profit record #{$profitRecord->id}" : '');
+            return 'Eligible in preview' . ($profitRecord ? " · profit record #{$profitRecord->id}" : '')
+                . ($requested ? ' · will terminate parent' : '');
         }
 
         if ($profitRecord && !$payout->investment_profit_record_id) {
@@ -397,7 +419,10 @@ class MarkReinvestedPayouts extends Command
             ]);
         }
 
-        if ((int) $payout->payout_type === 6 && $payout->bifurcation_id) {
+        if ($requested) {
+            $this->finishTermination($old, $settled);
+        } elseif ((int) $payout->payout_type === 6 && $payout->bifurcation_id) {
+            // if ((int) $payout->payout_type === 6 && $payout->bifurcation_id) {
             $withdrawal = DB::table('partial_withdrawal_bifurcations')
                 ->where('id', $payout->bifurcation_id)->where('investment_id', $old->id)
                 ->whereNull('deleted_at')->lockForUpdate()->first();
@@ -415,6 +440,31 @@ class MarkReinvestedPayouts extends Command
 
         return 'Applied';
     }
+
+    private function finishTermination(object $parent, object $payout): void
+    {
+        if (
+            (int) $payout->is_processed !== 1 || $this->cents($payout->amount_pending) !== 0
+            || $this->cents($payout->amount_paid) !== $this->cents($payout->payout_amount)
+        ) {
+            throw new RuntimeException("Withdrawal {$payout->id} is not settled.");
+        }
+        $now = now();
+        $changes = [
+            'investment_status' => 0,
+            'terminate_status' => 2,
+            'investment_amount_arabic' => 'صفر درهم فقط',
+            'updated_at' => $now,
+        ];
+        if (!$parent->terminated_by && auth()->id()) {
+            $changes['terminated_by'] = auth()->id();
+        }
+        DB::table('investments')->where('id', $parent->id)->update($changes);
+        DB::table('partial_withdrawal_bifurcations')
+            ->where('id', $payout->bifurcation_id)->where('investment_id', $parent->id)
+            ->whereNull('deleted_at')->update(['payout_status' => 2, 'updated_at' => $now]);
+    }
+
 
     private function reconcileProcessedPayout(array $row, object $old, object $payout, $investments, bool $apply): string
     {

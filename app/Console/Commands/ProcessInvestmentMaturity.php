@@ -133,7 +133,7 @@ class ProcessInvestmentMaturity extends Command
                 [
                     'investment_id' => $inv->id,
                     'investor_id' => $inv->investor_id,
-                    'payout_reference_id' => $bif->id,
+                    // 'payout_reference_id' => $bif->id,
                     'investment_profit_record_id' => null,
                     'bifurcation_id' => $bif->id,
                     'payout_type' => 6,
